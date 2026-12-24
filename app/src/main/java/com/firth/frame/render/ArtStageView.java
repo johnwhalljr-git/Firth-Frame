@@ -1,0 +1,279 @@
+package com.firth.frame.render;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextClock;
+import android.widget.TextView;
+
+import com.firth.frame.data.FramePrefs;
+import com.firth.frame.model.ArtItem;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Shared full-screen art stage used by both FrameDreamService (screensaver)
+ * and ArtDisplayActivity (manual Frame Mode).
+ */
+public final class ArtStageView extends FrameLayout {
+
+    private static final long FADE_DURATION_MS = 1200L;
+
+    private final FrameLayout frameContainer;
+    private final FrameLayout matteBox;
+    private final ImageView layerA;
+    private final ImageView layerB;
+    private final LinearLayout captionBox;
+    private final TextView captionTitle;
+    private final TextView captionSubtitle;
+    private final TextClock clockView;
+    private final ImageCacheManager imageCache;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private List<ArtItem> items = Collections.emptyList();
+    private int currentIndex = 0;
+    private boolean showingLayerA = true;
+    private String frameStyle = FramePrefs.STYLE_MATTE;
+    private String clockMode = FramePrefs.CLOCK_CORNER;
+    private int intervalSec = 120;
+    private boolean motionEnabled = true;
+    private boolean showCaptions = true;
+    private boolean running = false;
+
+    private final Runnable advanceRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || items.size() <= 1 || intervalSec <= 0) return;
+            currentIndex = (currentIndex + 1) % items.size();
+            showCurrentItem();
+            scheduleNext();
+        }
+    };
+
+    public ArtStageView(Context context) {
+        super(context);
+        this.imageCache = new ImageCacheManager(context);
+        setBackgroundColor(Color.parseColor("#141413"));
+
+        frameContainer = new FrameLayout(context);
+        addView(frameContainer, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        matteBox = new FrameLayout(context);
+        frameContainer.addView(matteBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        layerA = createArtImageView(context);
+        layerB = createArtImageView(context);
+        layerB.setAlpha(0f);
+        matteBox.addView(layerA, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        matteBox.addView(layerB, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // Subtle artwork caption at bottom-left
+        captionBox = new LinearLayout(context);
+        captionBox.setOrientation(LinearLayout.VERTICAL);
+        captionBox.setPadding(dp(20), dp(12), dp(20), dp(12));
+        captionBox.setBackgroundColor(Color.argb(115, 16, 16, 15));
+
+        captionTitle = new TextView(context);
+        captionTitle.setTextColor(Color.parseColor("#F5F2EB"));
+        captionTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        captionTitle.setTypeface(Typeface.SERIF, Typeface.NORMAL);
+        captionBox.addView(captionTitle);
+
+        captionSubtitle = new TextView(context);
+        captionSubtitle.setTextColor(Color.parseColor("#C8C2B6"));
+        captionSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        captionBox.addView(captionSubtitle);
+
+        LayoutParams capLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+        capLp.setMargins(dp(40), 0, dp(40), dp(36));
+        addView(captionBox, capLp);
+
+        // Optional clock overlay
+        clockView = new TextClock(context);
+        clockView.setTextColor(Color.parseColor("#F5F2EB"));
+        clockView.setFormat12Hour("h:mm");
+        clockView.setFormat24Hour("HH:mm");
+        clockView.setShadowLayer(8f, 0f, 2f, Color.argb(180, 0, 0, 0));
+        addView(clockView);
+    }
+
+    private static ImageView createArtImageView(Context context) {
+        ImageView iv = new ImageView(context);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        return iv;
+    }
+
+    public void configure(
+            List<ArtItem> items,
+            String frameStyle,
+            String clockMode,
+            int intervalSec,
+            boolean motionEnabled,
+            boolean showCaptions) {
+        this.items = items == null ? Collections.emptyList() : items;
+        this.frameStyle = frameStyle != null ? frameStyle : FramePrefs.STYLE_MATTE;
+        this.clockMode = clockMode != null ? clockMode : FramePrefs.CLOCK_CORNER;
+        this.intervalSec = intervalSec;
+        this.motionEnabled = motionEnabled;
+        this.showCaptions = showCaptions;
+        this.currentIndex = 0;
+        applyStyle();
+    }
+
+    public void start() {
+        running = true;
+        showCurrentItem();
+        scheduleNext();
+    }
+
+    public void stop() {
+        running = false;
+        handler.removeCallbacks(advanceRunnable);
+        layerA.animate().cancel();
+        layerB.animate().cancel();
+    }
+
+    public void nextArtwork() {
+        if (items.size() <= 1) return;
+        handler.removeCallbacks(advanceRunnable);
+        currentIndex = (currentIndex + 1) % items.size();
+        showCurrentItem();
+        scheduleNext();
+    }
+
+    public void previousArtwork() {
+        if (items.size() <= 1) return;
+        handler.removeCallbacks(advanceRunnable);
+        currentIndex = (currentIndex - 1 + items.size()) % items.size();
+        showCurrentItem();
+        scheduleNext();
+    }
+
+    private void applyStyle() {
+        if (FramePrefs.STYLE_MATTE.equals(frameStyle)) {
+            frameContainer.setBackgroundColor(Color.parseColor("#1A1917"));
+            int outerPad = dp(42);
+            frameContainer.setPadding(outerPad, dp(32), outerPad, dp(32));
+            matteBox.setBackgroundColor(Color.parseColor("#EFECE4"));
+            int matPad = dp(38);
+            matteBox.setPadding(matPad, matPad, matPad, matPad);
+        } else {
+            frameContainer.setBackgroundColor(Color.BLACK);
+            frameContainer.setPadding(0, 0, 0, 0);
+            matteBox.setBackgroundColor(Color.BLACK);
+            matteBox.setPadding(0, 0, 0, 0);
+        }
+
+        if (FramePrefs.CLOCK_OFF.equals(clockMode)) {
+            clockView.setVisibility(View.GONE);
+        } else if (FramePrefs.CLOCK_CENTER.equals(clockMode)) {
+            clockView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+            clockView.setLayoutParams(lp);
+        } else {
+            clockView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+            lp.setMargins(0, 0, dp(48), dp(36));
+            clockView.setLayoutParams(lp);
+        }
+    }
+
+    private void showCurrentItem() {
+        if (items.isEmpty()) return;
+        final ArtItem item = items.get(currentIndex);
+        final int expectedIndex = currentIndex;
+
+        updateCaption(item);
+
+        // Prefetch next item for instant transitions
+        if (items.size() > 1) {
+            ArtItem next = items.get((currentIndex + 1) % items.size());
+            imageCache.prefetch(next.imageUrl);
+        }
+
+        imageCache.loadBitmap(item.imageUrl, bitmap -> {
+            if (!running || currentIndex != expectedIndex) return;
+            crossfadeTo(bitmap, item.fallbackColor);
+        });
+    }
+
+    private void crossfadeTo(Bitmap bitmap, int fallbackColor) {
+        final ImageView incoming = showingLayerA ? layerB : layerA;
+        final ImageView outgoing = showingLayerA ? layerA : layerB;
+        showingLayerA = !showingLayerA;
+
+        incoming.animate().cancel();
+        outgoing.animate().cancel();
+
+        if (bitmap != null) {
+            incoming.setImageBitmap(bitmap);
+            incoming.setBackgroundColor(Color.TRANSPARENT);
+        } else {
+            incoming.setImageDrawable(null);
+            incoming.setBackgroundColor(fallbackColor != 0 ? fallbackColor : Color.parseColor("#232220"));
+        }
+
+        incoming.setScaleX(1.0f);
+        incoming.setScaleY(1.0f);
+        incoming.setAlpha(0f);
+        incoming.bringToFront();
+
+        incoming.animate()
+                .alpha(1f)
+                .setDuration(FADE_DURATION_MS)
+                .withEndAction(() -> {
+                    outgoing.setAlpha(0f);
+                    outgoing.setImageDrawable(null);
+                })
+                .start();
+
+        if (motionEnabled) {
+            long motionMs = intervalSec > 0 ? Math.max(intervalSec * 1000L, 15000L) : 45000L;
+            incoming.animate()
+                    .scaleX(1.06f)
+                    .scaleY(1.06f)
+                    .setDuration(motionMs)
+                    .setInterpolator(new LinearInterpolator())
+                    .start();
+        }
+    }
+
+    private void updateCaption(ArtItem item) {
+        if (!showCaptions || (item.title.isEmpty() && item.subtitle.isEmpty())) {
+            captionBox.setVisibility(View.GONE);
+            return;
+        }
+        captionBox.setVisibility(View.VISIBLE);
+        captionTitle.setText(item.title);
+        if (item.subtitle.isEmpty()) {
+            captionSubtitle.setVisibility(View.GONE);
+        } else {
+            captionSubtitle.setVisibility(View.VISIBLE);
+            captionSubtitle.setText(item.subtitle);
+        }
+    }
+
+    private void scheduleNext() {
+        handler.removeCallbacks(advanceRunnable);
+        if (running && items.size() > 1 && intervalSec > 0) {
+            handler.postDelayed(advanceRunnable, intervalSec * 1000L);
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

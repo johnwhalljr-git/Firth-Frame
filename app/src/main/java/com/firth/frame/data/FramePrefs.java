@@ -1,0 +1,151 @@
+package com.firth.frame.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.firth.frame.model.RemoteConfig;
+
+/**
+ * Persists user-chosen display options and cached remote catalog JSON.
+ */
+public final class FramePrefs {
+    private static final String PREFS_NAME = "firth_frame_prefs";
+
+    public static final String STYLE_MATTE = "MATTE";
+    public static final String STYLE_FULL = "FULL";
+
+    public static final String CLOCK_OFF = "OFF";
+    public static final String CLOCK_CORNER = "CORNER";
+    public static final String CLOCK_CENTER = "CENTER";
+
+    private static final String KEY_COLLECTION_ID = "selected_collection_id";
+    private static final String KEY_FRAME_STYLE = "frame_style";
+    private static final String KEY_CLOCK_MODE = "clock_mode";
+    private static final String KEY_INTERVAL_SEC = "interval_sec";
+    private static final String KEY_MOTION_ENABLED = "motion_enabled";
+    private static final String KEY_SHOW_CAPTIONS = "show_captions";
+    private static final String KEY_CACHED_CATALOG = "cached_catalog_json";
+    private static final String KEY_APPLIED_REVISION = "applied_config_revision";
+
+    private final SharedPreferences prefs;
+
+    public FramePrefs(Context context) {
+        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public String getSelectedCollectionId() {
+        return prefs.getString(KEY_COLLECTION_ID, "classics");
+    }
+
+    public void setSelectedCollectionId(String id) {
+        prefs.edit().putString(KEY_COLLECTION_ID, id).apply();
+    }
+
+    public String getFrameStyle() {
+        return prefs.getString(KEY_FRAME_STYLE, STYLE_MATTE);
+    }
+
+    public void setFrameStyle(String style) {
+        prefs.edit().putString(KEY_FRAME_STYLE, style).apply();
+    }
+
+    public String cycleFrameStyle() {
+        String next = STYLE_MATTE.equals(getFrameStyle()) ? STYLE_FULL : STYLE_MATTE;
+        setFrameStyle(next);
+        return next;
+    }
+
+    public String getClockMode() {
+        return prefs.getString(KEY_CLOCK_MODE, CLOCK_CORNER);
+    }
+
+    public void setClockMode(String mode) {
+        prefs.edit().putString(KEY_CLOCK_MODE, mode).apply();
+    }
+
+    public String cycleClockMode() {
+        String cur = getClockMode();
+        String next;
+        if (CLOCK_OFF.equals(cur)) next = CLOCK_CORNER;
+        else if (CLOCK_CORNER.equals(cur)) next = CLOCK_CENTER;
+        else next = CLOCK_OFF;
+        setClockMode(next);
+        return next;
+    }
+
+    public int getIntervalSec() {
+        return prefs.getInt(KEY_INTERVAL_SEC, 120);
+    }
+
+    public void setIntervalSec(int sec) {
+        prefs.edit().putInt(KEY_INTERVAL_SEC, sec).apply();
+    }
+
+    public int cycleIntervalSec() {
+        int cur = getIntervalSec();
+        int next;
+        if (cur == 30) next = 120;
+        else if (cur == 120) next = 300;
+        else if (cur == 300) next = 900;
+        else if (cur == 900) next = 0;
+        else next = 30;
+        setIntervalSec(next);
+        return next;
+    }
+
+    public boolean isMotionEnabled() {
+        return prefs.getBoolean(KEY_MOTION_ENABLED, true);
+    }
+
+    public void setMotionEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_MOTION_ENABLED, enabled).apply();
+    }
+
+    public boolean toggleMotion() {
+        boolean next = !isMotionEnabled();
+        setMotionEnabled(next);
+        return next;
+    }
+
+    public boolean isShowCaptions() {
+        return prefs.getBoolean(KEY_SHOW_CAPTIONS, true);
+    }
+
+    public void setShowCaptions(boolean show) {
+        prefs.edit().putBoolean(KEY_SHOW_CAPTIONS, show).apply();
+    }
+
+    public boolean toggleCaptions() {
+        boolean next = !isShowCaptions();
+        setShowCaptions(next);
+        return next;
+    }
+
+    public String getCachedCatalogJson() {
+        return prefs.getString(KEY_CACHED_CATALOG, null);
+    }
+
+    public void setCachedCatalogJson(String json) {
+        prefs.edit().putString(KEY_CACHED_CATALOG, json).apply();
+    }
+
+    /**
+     * Applies remote defaults only when John bumps configRevision in catalog.json,
+     * allowing remote pushes without overriding her choices on every launch.
+     */
+    public void applyRemoteDefaultsIfNewRevision(RemoteConfig.DefaultSettings defaults) {
+        if (defaults == null) return;
+        int applied = prefs.getInt(KEY_APPLIED_REVISION, 0);
+        if (defaults.configRevision > applied) {
+            prefs.edit()
+                    .putString(KEY_COLLECTION_ID, defaults.collectionId)
+                    .putString(KEY_FRAME_STYLE, defaults.frameStyle)
+                    .putString(KEY_CLOCK_MODE, defaults.clockMode)
+                    .putInt(KEY_INTERVAL_SEC, defaults.intervalSec)
+                    .putBoolean(KEY_MOTION_ENABLED, defaults.motionEnabled)
+                    .putBoolean(KEY_SHOW_CAPTIONS, defaults.showCaptions)
+                    .putInt(KEY_APPLIED_REVISION, defaults.configRevision)
+                    .apply();
+        }
+    }
+}

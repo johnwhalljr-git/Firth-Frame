@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application'
+}
+
+def githubOwner = providers.gradleProperty('firthFrameGithubOwner').getOrElse('YOUR_GITHUB_USERNAME')
+def githubRepo = providers.gradleProperty('firthFrameGithubRepo').getOrElse('Firth-Frame')
+def catalogUrl = "https://raw.githubusercontent.com/${githubOwner}/${githubRepo}/main/feed/catalog.json"
+
+android {
+    namespace 'com.firth.frame'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.firth.frame'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+
+        buildConfigField 'String', 'CATALOG_URL', "\"${catalogUrl}\""
+        buildConfigField 'String', 'GITHUB_OWNER', "\"${githubOwner}\""
+        buildConfigField 'String', 'GITHUB_REPO', "\"${githubRepo}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        debug {
+            def suppliedKey = providers.gradleProperty('firthSigningStore').orNull
+            if (suppliedKey != null) storeFile file(suppliedKey)
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            def testHome = layout.buildDirectory.dir('test-home').get().asFile
+            doFirst { testHome.mkdirs() }
+            systemProperty 'user.home', testHome.absolutePath
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+}

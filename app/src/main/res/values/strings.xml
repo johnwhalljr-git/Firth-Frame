@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Firth Frame</string>
+    <string name="default_subtitle">Art &amp; Family Photos for Your TV</string>
+    <string name="start_art_mode">Start Art Mode Now</string>
+    <string name="section_galleries">Choose Your Gallery</string>
+    <string name="section_options">Simple Options</string>
+    <string name="check_updates">Check for Updates</string>
+    <string name="update_available">Update Available</string>
+    <string name="force_update_title">Firth Frame Update Ready</string>
+    <string name="force_update_body">A new version of Firth Frame is ready to install. Press OK below to update.</string>
+    <string name="install_update_now">Install Update Now</string>
+</resources>

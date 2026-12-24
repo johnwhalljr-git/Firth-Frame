@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_gallery">#141413</color>
+    <color name="bg_card">#22211F</color>
+    <color name="bg_card_focused">#2E2C28</color>
+    <color name="accent_gold">#E5C17B</color>
+    <color name="accent_sage">#7FB088</color>
+    <color name="text_primary">#F5F2EB</color>
+    <color name="text_secondary">#B8B2A6</color>
+    <color name="matte_cream">#EFECE4</color>
+    <color name="matte_wall">#191816</color>
+</resources>
