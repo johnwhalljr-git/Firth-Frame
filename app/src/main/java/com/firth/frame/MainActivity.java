@@ -34,8 +34,7 @@ import java.util.List;
 
 /**
  * Friendly 10-foot TV home screen for Firth Frame.
- * Lets her pick a gallery, toggle simple display options, start Art Mode immediately,
- * and install pushed updates with a single OK press.
+ * Keeps D-pad focus rock-solid when toggling options or double-clicking galleries.
  */
 public final class MainActivity extends Activity {
 
@@ -50,8 +49,18 @@ public final class MainActivity extends Activity {
     private Button startArtButton;
     private Button updateButton;
     private RecyclerView galleryList;
-    private LinearLayout optionsRow;
+    private LinearLayout optionsContainer;
     private GalleryAdapter galleryAdapter;
+
+    // Live references to option value TextViews so clicks update IN PLACE without losing D-pad focus
+    private TextView styleValueTv;
+    private TextView clockValueTv;
+    private TextView speedValueTv;
+    private TextView motionValueTv;
+    private TextView shuffleValueTv;
+    private TextView captionsValueTv;
+    private TextView weatherValueTv;
+    private RemoteConfig.FeatureFlags builtFlags;
 
     // Force-update overlay views
     private FrameLayout forceUpdateOverlay;
@@ -70,12 +79,12 @@ public final class MainActivity extends Activity {
 
         buildUi();
         currentConfig = repository.loadCachedOrFallback();
-        renderConfig(currentConfig);
+        renderConfig(currentConfig, true);
 
         // Fetch latest catalog, remote feature flags, and update info from GitHub
         repository.refreshAsync((config, fromNetwork) -> {
             currentConfig = config;
-            renderConfig(config);
+            renderConfig(config, false);
             if (fromNetwork && updateManager.isUpdateAvailable(config.updateInfo)) {
                 handleAvailableUpdate(config.updateInfo);
             } else if (fromNetwork) {
@@ -87,8 +96,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (currentConfig != null) {
-            renderConfig(currentConfig);
+        // Refresh values in place without rebuilding views or stealing D-pad focus
+        refreshOptionValuesInPlace();
+        if (galleryAdapter != null) {
+            galleryAdapter.updateSelectedIdInPlace(prefs.getSelectedCollectionId());
         }
     }
 
@@ -113,12 +124,15 @@ public final class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setClipChildren(false);
         root.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(48), dp(36), dp(48), dp(36));
+        content.setClipChildren(false);
+        content.setClipToPadding(false);
+        content.setPadding(dp(48), dp(32), dp(48), dp(36));
         scroll.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -126,6 +140,7 @@ public final class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setClipChildren(false);
         content.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -144,7 +159,7 @@ public final class MainActivity extends Activity {
         subtitleView = new TextView(this);
         subtitleView.setText(R.string.default_subtitle);
         subtitleView.setTextColor(getColor(R.color.text_secondary));
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         titleCol.addView(subtitleView);
 
         updateButton = new Button(this);
@@ -154,6 +169,7 @@ public final class MainActivity extends Activity {
         updateButton.setBackgroundResource(R.drawable.secondary_button_bg);
         updateButton.setPadding(dp(22), dp(12), dp(22), dp(12));
         updateButton.setVisibility(View.GONE);
+        attachFocusScale(updateButton);
         updateButton.setOnClickListener(v -> triggerManualOrStagedUpdate());
         LinearLayout.LayoutParams updLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -167,6 +183,7 @@ public final class MainActivity extends Activity {
         startArtButton.setTypeface(Typeface.DEFAULT_BOLD);
         startArtButton.setBackgroundResource(R.drawable.primary_button_bg);
         startArtButton.setPadding(dp(28), dp(14), dp(28), dp(14));
+        attachFocusScale(startArtButton);
         startArtButton.setOnClickListener(v -> openArtDisplay(prefs.getSelectedCollectionId()));
         header.addView(startArtButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -180,34 +197,39 @@ public final class MainActivity extends Activity {
         bannerView.setVisibility(View.GONE);
         LinearLayout.LayoutParams banLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        banLp.setMargins(0, dp(16), 0, 0);
+        banLp.setMargins(0, dp(14), 0, 0);
         content.addView(bannerView, banLp);
 
         // Galleries Section
-        TextView galleriesHeader = createSectionHeader(getString(R.string.section_galleries));
+        TextView galleriesHeader = createSectionHeader(getString(R.string.section_galleries)
+                + "  (Click once to select, twice to view)");
         content.addView(galleriesHeader);
 
         galleryList = new RecyclerView(this);
         galleryList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        galleryList.setClipChildren(false);
         galleryList.setClipToPadding(false);
+        galleryList.setPadding(dp(4), dp(10), dp(4), dp(10));
         galleryList.setItemAnimator(null);
         galleryAdapter = new GalleryAdapter();
         galleryList.setAdapter(galleryAdapter);
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(245));
-        listLp.setMargins(0, dp(12), 0, 0);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(250));
+        listLp.setMargins(0, dp(4), 0, 0);
         content.addView(galleryList, listLp);
 
-        // Simple Options Section
+        // Simple Options Section (2 clean rows so cards are spacious and never wrap)
         TextView optionsHeader = createSectionHeader(getString(R.string.section_options));
         content.addView(optionsHeader);
 
-        optionsRow = new LinearLayout(this);
-        optionsRow.setOrientation(LinearLayout.HORIZONTAL);
+        optionsContainer = new LinearLayout(this);
+        optionsContainer.setOrientation(LinearLayout.VERTICAL);
+        optionsContainer.setClipChildren(false);
+        optionsContainer.setClipToPadding(false);
         LinearLayout.LayoutParams optLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        optLp.setMargins(0, dp(12), 0, 0);
-        content.addView(optionsRow, optLp);
+        optLp.setMargins(0, dp(10), 0, 0);
+        content.addView(optionsContainer, optLp);
 
         // Force-update overlay (hidden unless forceUpdate is active)
         forceUpdateOverlay = buildForceUpdateOverlay();
@@ -223,16 +245,16 @@ public final class MainActivity extends Activity {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(getColor(R.color.text_primary));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(26), 0, 0);
+        lp.setMargins(0, dp(20), 0, 0);
         tv.setLayoutParams(lp);
         return tv;
     }
 
-    private void renderConfig(RemoteConfig config) {
+    private void renderConfig(RemoteConfig config, boolean forceRebuildOptions) {
         if (config == null) return;
         subtitleView.setText(config.appSubtitle != null
                 ? config.appSubtitle
@@ -246,7 +268,15 @@ public final class MainActivity extends Activity {
         }
 
         galleryAdapter.setCollections(config.collections, prefs.getSelectedCollectionId());
-        rebuildOptionsRow(config.featureFlags);
+
+        RemoteConfig.FeatureFlags flags = config.featureFlags != null
+                ? config.featureFlags
+                : RemoteConfig.FeatureFlags.defaults();
+        if (forceRebuildOptions || !flagsEqual(builtFlags, flags)) {
+            buildOptionsGrid(flags);
+        } else {
+            refreshOptionValuesInPlace();
+        }
 
         if (updateManager.isUpdateAvailable(config.updateInfo)) {
             updateButton.setVisibility(View.VISIBLE);
@@ -255,68 +285,158 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void rebuildOptionsRow(RemoteConfig.FeatureFlags flags) {
-        optionsRow.removeAllViews();
-        RemoteConfig.FeatureFlags f = flags != null ? flags : RemoteConfig.FeatureFlags.defaults();
-
-        if (f.allowStyleChoice) {
-            addOptionCard("Frame Style", formatStyle(prefs.getFrameStyle()), v -> {
-                prefs.cycleFrameStyle();
-                rebuildOptionsRow(f);
-            });
-        }
-        if (f.allowClockChoice) {
-            addOptionCard("Clock", formatClock(prefs.getClockMode()), v -> {
-                prefs.cycleClockMode();
-                rebuildOptionsRow(f);
-            });
-        }
-        if (f.allowSpeedChoice) {
-            addOptionCard("Change Photo", formatInterval(prefs.getIntervalSec()), v -> {
-                prefs.cycleIntervalSec();
-                rebuildOptionsRow(f);
-            });
-        }
-        if (f.allowMotionChoice) {
-            addOptionCard("Gentle Motion", prefs.isMotionEnabled() ? "On" : "Off", v -> {
-                prefs.toggleMotion();
-                rebuildOptionsRow(f);
-            });
-        }
-        addOptionCard("Shuffle", prefs.isShuffleEnabled() ? "On" : "Off", v -> {
-            prefs.toggleShuffle();
-            rebuildOptionsRow(f);
-        });
-        if (f.allowCaptions) {
-            addOptionCard("Art Titles", prefs.isShowCaptions() ? "Show" : "Hide", v -> {
-                prefs.toggleCaptions();
-                rebuildOptionsRow(f);
-            });
-        }
-
-        addOptionCard("App Version", "v" + BuildConfig.VERSION_NAME + " • Check", v -> {
-            Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show();
-            repository.refreshAsync((cfg, fromNetwork) -> {
-                currentConfig = cfg;
-                renderConfig(cfg);
-                if (!fromNetwork) {
-                    Toast.makeText(this, "Could not reach GitHub right now.", Toast.LENGTH_SHORT).show();
-                } else if (updateManager.isUpdateAvailable(cfg.updateInfo)) {
-                    handleAvailableUpdate(cfg.updateInfo);
-                } else {
-                    Toast.makeText(this, "You have the latest version!", Toast.LENGTH_SHORT).show();
-                }
-            });
-        });
+    private static boolean flagsEqual(RemoteConfig.FeatureFlags a, RemoteConfig.FeatureFlags b) {
+        if (a == null || b == null) return false;
+        return a.allowStyleChoice == b.allowStyleChoice
+                && a.allowClockChoice == b.allowClockChoice
+                && a.allowSpeedChoice == b.allowSpeedChoice
+                && a.allowMotionChoice == b.allowMotionChoice
+                && a.allowCaptions == b.allowCaptions;
     }
 
-    private void addOptionCard(String label, String value, View.OnClickListener onClick) {
+    private void buildOptionsGrid(RemoteConfig.FeatureFlags f) {
+        builtFlags = f;
+        optionsContainer.removeAllViews();
+        styleValueTv = null;
+        clockValueTv = null;
+        speedValueTv = null;
+        motionValueTv = null;
+        shuffleValueTv = null;
+        captionsValueTv = null;
+        weatherValueTv = null;
+
+        List<View> cards = new ArrayList<>();
+
+        if (f.allowStyleChoice) {
+            OptionCardHolder h = createOptionCard("Frame Style", formatStyle(prefs.getFrameStyle()), v -> {
+                prefs.cycleFrameStyle();
+                refreshOptionValuesInPlace();
+            });
+            styleValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        if (f.allowClockChoice) {
+            OptionCardHolder h = createOptionCard("Clock", formatClock(prefs.getClockMode()), v -> {
+                prefs.cycleClockMode();
+                refreshOptionValuesInPlace();
+            });
+            clockValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        if (f.allowSpeedChoice) {
+            OptionCardHolder h = createOptionCard("Change Photo", formatInterval(prefs.getIntervalSec()), v -> {
+                prefs.cycleIntervalSec();
+                refreshOptionValuesInPlace();
+            });
+            speedValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        if (f.allowMotionChoice) {
+            OptionCardHolder h = createOptionCard("Gentle Motion", prefs.isMotionEnabled() ? "On" : "Off", v -> {
+                prefs.toggleMotion();
+                refreshOptionValuesInPlace();
+            });
+            motionValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        {
+            OptionCardHolder h = createOptionCard("Shuffle", prefs.isShuffleEnabled() ? "On" : "Off", v -> {
+                prefs.toggleShuffle();
+                refreshOptionValuesInPlace();
+            });
+            shuffleValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        if (f.allowCaptions) {
+            OptionCardHolder h = createOptionCard("Art Titles", prefs.isShowCaptions() ? "Show" : "Hide", v -> {
+                prefs.toggleCaptions();
+                refreshOptionValuesInPlace();
+            });
+            captionsValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        {
+            OptionCardHolder h = createOptionCard("Local Weather", prefs.isWeatherEnabled() ? "On" : "Off", v -> {
+                prefs.toggleWeather();
+                refreshOptionValuesInPlace();
+            });
+            weatherValueTv = h.valueTv;
+            cards.add(h.card);
+        }
+        {
+            OptionCardHolder h = createOptionCard("App Version", "v" + BuildConfig.VERSION_NAME + " • Check", v -> {
+                Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show();
+                repository.refreshAsync((cfg, fromNetwork) -> {
+                    currentConfig = cfg;
+                    renderConfig(cfg, false);
+                    if (!fromNetwork) {
+                        Toast.makeText(this, "Could not reach GitHub right now.", Toast.LENGTH_SHORT).show();
+                    } else if (updateManager.isUpdateAvailable(cfg.updateInfo)) {
+                        handleAvailableUpdate(cfg.updateInfo);
+                    } else {
+                        Toast.makeText(this, "You have the latest version!", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+            cards.add(h.card);
+        }
+
+        // Lay out cards in clean rows of 4 so every card is spacious on a 65" TV
+        int perRow = 4;
+        for (int i = 0; i < cards.size(); i += perRow) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
+            row.setPadding(dp(4), dp(6), dp(4), dp(6));
+
+            int end = Math.min(i + perRow, cards.size());
+            for (int j = i; j < end; j++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMarginEnd(j < i + perRow - 1 ? dp(14) : 0);
+                row.addView(cards.get(j), lp);
+            }
+            // Add invisible spacers to keep column alignment consistent on the second row
+            for (int k = end; k < i + perRow; k++) {
+                View spacer = new View(this);
+                LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                        0, 1, 1f);
+                spLp.setMarginEnd(k < i + perRow - 1 ? dp(14) : 0);
+                row.addView(spacer, spLp);
+            }
+            optionsContainer.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
+    private void refreshOptionValuesInPlace() {
+        if (styleValueTv != null) styleValueTv.setText(formatStyle(prefs.getFrameStyle()));
+        if (clockValueTv != null) clockValueTv.setText(formatClock(prefs.getClockMode()));
+        if (speedValueTv != null) speedValueTv.setText(formatInterval(prefs.getIntervalSec()));
+        if (motionValueTv != null) motionValueTv.setText(prefs.isMotionEnabled() ? "On" : "Off");
+        if (shuffleValueTv != null) shuffleValueTv.setText(prefs.isShuffleEnabled() ? "On" : "Off");
+        if (captionsValueTv != null) captionsValueTv.setText(prefs.isShowCaptions() ? "Show" : "Hide");
+        if (weatherValueTv != null) weatherValueTv.setText(prefs.isWeatherEnabled() ? "On" : "Off");
+    }
+
+    private static final class OptionCardHolder {
+        final LinearLayout card;
+        final TextView valueTv;
+
+        OptionCardHolder(LinearLayout card, TextView valueTv) {
+            this.card = card;
+            this.valueTv = valueTv;
+        }
+    }
+
+    private OptionCardHolder createOptionCard(String label, String value, View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setFocusable(true);
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.card_bg);
-        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        card.setPadding(dp(20), dp(14), dp(20), dp(14));
         attachFocusScale(card);
         card.setOnClickListener(onClick);
 
@@ -324,21 +444,21 @@ public final class MainActivity extends Activity {
         labelTv.setText(label);
         labelTv.setTextColor(getColor(R.color.text_secondary));
         labelTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        labelTv.setSingleLine(true);
         card.addView(labelTv);
 
         TextView valueTv = new TextView(this);
         valueTv.setText(value);
         valueTv.setTextColor(getColor(R.color.text_primary));
-        valueTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        valueTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         valueTv.setTypeface(Typeface.DEFAULT_BOLD);
+        valueTv.setSingleLine(true);
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vLp.setMargins(0, dp(4), 0, 0);
         card.addView(valueTv, vLp);
 
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMarginEnd(dp(12));
-        optionsRow.addView(card, lp);
+        return new OptionCardHolder(card, valueTv);
     }
 
     private void handleAvailableUpdate(RemoteConfig.UpdateInfo info) {
@@ -481,11 +601,42 @@ public final class MainActivity extends Activity {
         private final List<ArtCollection> data = new ArrayList<>();
         private String selectedId = "";
 
-        void setCollections(List<ArtCollection> items, String selectedId) {
+        void setCollections(List<ArtCollection> items, String newSelectedId) {
+            String targetSelected = newSelectedId != null ? newSelectedId : "";
+            // Avoid full RecyclerView reset if collections haven't changed
+            if (items != null && items.size() == data.size()) {
+                boolean same = true;
+                for (int i = 0; i < items.size(); i++) {
+                    ArtCollection a = items.get(i);
+                    ArtCollection b = data.get(i);
+                    if (!a.id.equals(b.id) || a.items.size() != b.items.size()
+                            || !a.coverUrl.equals(b.coverUrl)) {
+                        same = false;
+                        break;
+                    }
+                }
+                if (same) {
+                    updateSelectedIdInPlace(targetSelected);
+                    return;
+                }
+            }
             data.clear();
             if (items != null) data.addAll(items);
-            this.selectedId = selectedId != null ? selectedId : "";
+            this.selectedId = targetSelected;
             notifyDataSetChanged();
+        }
+
+        void updateSelectedIdInPlace(String newSelectedId) {
+            String target = newSelectedId != null ? newSelectedId : "";
+            if (target.equals(selectedId)) return;
+            String prev = selectedId;
+            selectedId = target;
+            for (int i = 0; i < data.size(); i++) {
+                String id = data.get(i).id;
+                if (id.equals(prev) || id.equals(selectedId)) {
+                    notifyItemChanged(i, "selection");
+                }
+            }
         }
 
         @Override
@@ -497,7 +648,7 @@ public final class MainActivity extends Activity {
             card.setBackgroundResource(R.drawable.card_bg);
             card.setPadding(dp(12), dp(12), dp(12), dp(12));
             attachFocusScale(card);
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dp(260), dp(230));
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dp(260), dp(224));
             lp.setMarginEnd(dp(16));
             card.setLayoutParams(lp);
 
@@ -521,7 +672,7 @@ public final class MainActivity extends Activity {
             thumbFrame.addView(badge, badgeLp);
 
             card.addView(thumbFrame, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(136)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(134)));
 
             TextView title = new TextView(parent.getContext());
             title.setTextColor(getColor(R.color.text_primary));
@@ -548,6 +699,18 @@ public final class MainActivity extends Activity {
         }
 
         @Override
+        public void onBindViewHolder(Holder h, int position, List<Object> payloads) {
+            if (!payloads.isEmpty()) {
+                ArtCollection col = data.get(position);
+                boolean isSelected = col.id.equals(selectedId);
+                h.itemView.setSelected(isSelected);
+                h.badge.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+                return;
+            }
+            onBindViewHolder(h, position);
+        }
+
+        @Override
         public void onBindViewHolder(Holder h, int position) {
             ArtCollection col = data.get(position);
             boolean isSelected = col.id.equals(selectedId);
@@ -557,30 +720,24 @@ public final class MainActivity extends Activity {
             String countText = col.items.size() + (col.items.size() == 1 ? " photo" : " photos");
             h.desc.setText(col.description.isEmpty() ? countText : col.description + " • " + countText);
 
-            h.thumb.setImageDrawable(null);
-            h.boundUrl = col.coverUrl;
-            imageCache.loadBitmap(col.coverUrl, 480, 270, bmp -> {
-                if (bmp != null && col.coverUrl.equals(h.boundUrl)) {
-                    h.thumb.setImageBitmap(bmp);
-                }
-            });
+            if (!col.coverUrl.equals(h.boundUrl)) {
+                h.thumb.setImageDrawable(null);
+                h.boundUrl = col.coverUrl;
+                imageCache.loadBitmap(col.coverUrl, 480, 270, bmp -> {
+                    if (bmp != null && col.coverUrl.equals(h.boundUrl)) {
+                        h.thumb.setImageBitmap(bmp);
+                    }
+                });
+            }
 
             h.itemView.setOnClickListener(v -> {
                 if (col.id.equals(prefs.getSelectedCollectionId())) {
-                    // Second click (or fast double-click) on a gallery opens Art Mode immediately
                     openArtDisplay(col.id);
                 } else {
-                    String prevId = selectedId;
                     prefs.setSelectedCollectionId(col.id);
-                    selectedId = col.id;
-                    for (int i = 0; i < data.size(); i++) {
-                        String id = data.get(i).id;
-                        if (id.equals(prevId) || id.equals(selectedId)) {
-                            notifyItemChanged(i);
-                        }
-                    }
+                    updateSelectedIdInPlace(col.id);
                     Toast.makeText(MainActivity.this,
-                            col.title + " selected! Click again to start.",
+                            col.title + " selected! Press OK again to start.",
                             Toast.LENGTH_SHORT).show();
                 }
             });

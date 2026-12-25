@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 4,
-    "latestVersionName": "1.0.3",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.3.apk",
-    "sha256": "23e89f8fe6cf1326a3fecc427a16e2497a606793d270bb17a8073f35175ba297",
+    "latestVersionCode": 5,
+    "latestVersionName": "1.0.4",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.4.apk",
+    "sha256": "c3f60ad315df41d3e05b830fb72042ba23081b05616bbd6dcd00b4b6bc8f40fb",
     "forceUpdate": true,
-    "releaseNotes": "Museum bevel frame, 16 MB memory cache, auto-skip on network hiccups, and curated fine art."
+    "releaseNotes": "Rock-solid D-pad menu focus, spacious 4x2 options grid, and automatic Local Weather display."
   }
 }

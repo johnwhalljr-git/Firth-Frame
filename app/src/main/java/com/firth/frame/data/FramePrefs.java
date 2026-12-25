@@ -24,6 +24,7 @@ public final class FramePrefs {
     private static final String KEY_INTERVAL_SEC = "interval_sec";
     private static final String KEY_MOTION_ENABLED = "motion_enabled";
     private static final String KEY_SHUFFLE_ENABLED = "shuffle_enabled";
+    private static final String KEY_WEATHER_ENABLED = "weather_enabled";
     private static final String KEY_SHOW_CAPTIONS = "show_captions";
     private static final String KEY_CACHED_CATALOG = "cached_catalog_json";
     private static final String KEY_APPLIED_REVISION = "applied_config_revision";
@@ -116,6 +117,16 @@ public final class FramePrefs {
     public boolean toggleShuffle() {
         boolean next = !isShuffleEnabled();
         prefs.edit().putBoolean(KEY_SHUFFLE_ENABLED, next).apply();
+        return next;
+    }
+
+    public boolean isWeatherEnabled() {
+        return prefs.getBoolean(KEY_WEATHER_ENABLED, true);
+    }
+
+    public boolean toggleWeather() {
+        boolean next = !isWeatherEnabled();
+        prefs.edit().putBoolean(KEY_WEATHER_ENABLED, next).apply();
         return next;
     }
 

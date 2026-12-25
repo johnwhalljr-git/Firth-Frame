@@ -55,7 +55,8 @@ public final class FrameDreamService extends DreamService {
                         prefs.getIntervalSec(),
                         prefs.isMotionEnabled(),
                         prefs.isShowCaptions(),
-                        prefs.isShuffleEnabled())) {
+                        prefs.isShuffleEnabled(),
+                        prefs.isWeatherEnabled())) {
                     applyConfig(config);
                     stageView.start();
                 }
@@ -83,7 +84,8 @@ public final class FrameDreamService extends DreamService {
                 prefs.getIntervalSec(),
                 prefs.isMotionEnabled(),
                 prefs.isShowCaptions(),
-                prefs.isShuffleEnabled()
+                prefs.isShuffleEnabled(),
+                prefs.isWeatherEnabled()
         );
     }
 }

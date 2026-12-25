@@ -22,6 +22,7 @@ import android.widget.TextClock;
 import android.widget.TextView;
 
 import com.firth.frame.data.FramePrefs;
+import com.firth.frame.data.WeatherRepository;
 import com.firth.frame.model.ArtItem;
 
 import java.util.ArrayList;
@@ -45,7 +46,10 @@ public final class ArtStageView extends FrameLayout {
     private final TextView captionTitle;
     private final TextView captionSubtitle;
     private final TextClock clockView;
+    private final TextView weatherView;
+    private final LinearLayout cornerInfoBox;
     private final ImageCacheManager imageCache;
+    private final WeatherRepository weatherRepo;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private List<ArtItem> items = Collections.emptyList();
@@ -57,6 +61,7 @@ public final class ArtStageView extends FrameLayout {
     private boolean motionEnabled = true;
     private boolean showCaptions = true;
     private boolean shuffleEnabled = true;
+    private boolean showWeather = true;
     private boolean running = false;
     private int consecutiveLoadFailures = 0;
 
@@ -76,6 +81,7 @@ public final class ArtStageView extends FrameLayout {
     public ArtStageView(Context context) {
         super(context);
         this.imageCache = ImageCacheManager.getInstance(context);
+        this.weatherRepo = WeatherRepository.getInstance(context);
         setBackgroundColor(Color.parseColor("#141413"));
 
         frameContainer = new FrameLayout(context);
@@ -117,13 +123,29 @@ public final class ArtStageView extends FrameLayout {
         capLp.setMargins(dp(40), 0, dp(40), dp(36));
         addView(captionBox, capLp);
 
-        // Optional clock overlay
+        // Optional clock & weather overlays
+        cornerInfoBox = new LinearLayout(context);
+        cornerInfoBox.setOrientation(LinearLayout.VERTICAL);
+        cornerInfoBox.setGravity(Gravity.END);
+
+        weatherView = new TextView(context);
+        weatherView.setTextColor(Color.parseColor("#F5F2EB"));
+        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        weatherView.setShadowLayer(8f, 0f, 2f, Color.argb(190, 0, 0, 0));
+        weatherView.setVisibility(View.GONE);
+        cornerInfoBox.addView(weatherView);
+
         clockView = new TextClock(context);
         clockView.setTextColor(Color.parseColor("#F5F2EB"));
         clockView.setFormat12Hour("h:mm");
         clockView.setFormat24Hour("HH:mm");
         clockView.setShadowLayer(8f, 0f, 2f, Color.argb(180, 0, 0, 0));
-        addView(clockView);
+        cornerInfoBox.addView(clockView);
+
+        LayoutParams cornerLp = new LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        cornerLp.setMargins(0, 0, dp(48), dp(36));
+        addView(cornerInfoBox, cornerLp);
     }
 
     private static ImageView createArtImageView(Context context) {
@@ -139,7 +161,8 @@ public final class ArtStageView extends FrameLayout {
             int intervalSec,
             boolean motionEnabled,
             boolean showCaptions,
-            boolean shuffleEnabled) {
+            boolean shuffleEnabled,
+            boolean showWeather) {
         List<ArtItem> prepared = sourceItems == null
                 ? Collections.emptyList()
                 : new ArrayList<>(sourceItems);
@@ -153,6 +176,7 @@ public final class ArtStageView extends FrameLayout {
         this.motionEnabled = motionEnabled;
         this.showCaptions = showCaptions;
         this.shuffleEnabled = shuffleEnabled;
+        this.showWeather = showWeather;
         this.currentIndex = 0;
         applyStyle();
     }
@@ -164,13 +188,15 @@ public final class ArtStageView extends FrameLayout {
             int interval,
             boolean motion,
             boolean captions,
-            boolean shuffle) {
+            boolean shuffle,
+            boolean weather) {
         if (!this.frameStyle.equals(style)
                 || !this.clockMode.equals(clock)
                 || this.intervalSec != interval
                 || this.motionEnabled != motion
                 || this.showCaptions != captions
-                || this.shuffleEnabled != shuffle) {
+                || this.shuffleEnabled != shuffle
+                || this.showWeather != weather) {
             return false;
         }
         int newSize = candidateItems == null ? 0 : candidateItems.size();
@@ -181,6 +207,16 @@ public final class ArtStageView extends FrameLayout {
         running = true;
         showCurrentItem();
         scheduleNext();
+        if (showWeather) {
+            weatherRepo.getWeatherAsync(text -> {
+                if (running && showWeather && text != null && !text.isEmpty()) {
+                    weatherView.setText(text);
+                    weatherView.setVisibility(View.VISIBLE);
+                }
+            });
+        } else {
+            weatherView.setVisibility(View.GONE);
+        }
     }
 
     public void stop() {
@@ -237,17 +273,26 @@ public final class ArtStageView extends FrameLayout {
 
         if (FramePrefs.CLOCK_OFF.equals(clockMode)) {
             clockView.setVisibility(View.GONE);
+            cornerInfoBox.setGravity(Gravity.END);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+            lp.setMargins(0, 0, dp(48), dp(36));
+            cornerInfoBox.setLayoutParams(lp);
         } else if (FramePrefs.CLOCK_CENTER.equals(clockMode)) {
             clockView.setVisibility(View.VISIBLE);
             clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72);
+            cornerInfoBox.setGravity(Gravity.CENTER_HORIZONTAL);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-            clockView.setLayoutParams(lp);
+            cornerInfoBox.setLayoutParams(lp);
         } else {
             clockView.setVisibility(View.VISIBLE);
             clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
+            cornerInfoBox.setGravity(Gravity.END);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
             lp.setMargins(0, 0, dp(48), dp(36));
-            clockView.setLayoutParams(lp);
+            cornerInfoBox.setLayoutParams(lp);
+        }
+        if (!showWeather) {
+            weatherView.setVisibility(View.GONE);
         }
     }
 

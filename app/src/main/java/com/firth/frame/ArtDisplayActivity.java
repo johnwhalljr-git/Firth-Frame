@@ -45,7 +45,8 @@ public final class ArtDisplayActivity extends Activity {
                 prefs.getIntervalSec(),
                 prefs.isMotionEnabled(),
                 prefs.isShowCaptions(),
-                prefs.isShuffleEnabled()
+                prefs.isShuffleEnabled(),
+                prefs.isWeatherEnabled()
         );
         setContentView(stageView);
     }
