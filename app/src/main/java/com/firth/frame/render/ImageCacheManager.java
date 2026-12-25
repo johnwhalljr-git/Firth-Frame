@@ -118,7 +118,12 @@ public final class ImageCacheManager {
     public void prefetch(String imageUrl) {
         if (imageUrl == null || imageUrl.isEmpty()
                 || imageUrl.startsWith("asset://")
-                || imageUrl.startsWith("file://")) {
+                || imageUrl.startsWith("file://")
+                || imageUrl.startsWith("live://")) {
+            return;
+        }
+        String lower = imageUrl.toLowerCase(java.util.Locale.US);
+        if (lower.endsWith(".mp4") || lower.endsWith(".webm")) {
             return;
         }
         executor.execute(() -> {

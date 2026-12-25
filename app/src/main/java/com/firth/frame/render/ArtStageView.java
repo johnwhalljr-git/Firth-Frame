@@ -9,6 +9,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
@@ -20,6 +22,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
+import android.widget.VideoView;
 
 import com.firth.frame.data.FramePrefs;
 import com.firth.frame.data.WeatherRepository;
@@ -48,6 +51,7 @@ public final class ArtStageView extends FrameLayout {
     private final ImageView layerA;
     private final ImageView layerB;
     private final MardiGrasCarnivalView carnivalView;
+    private final VideoView videoView;
     private final LinearLayout captionBox;
     private final TextView captionTitle;
     private final TextView captionSubtitle;
@@ -110,6 +114,27 @@ public final class ArtStageView extends FrameLayout {
         carnivalView = new MardiGrasCarnivalView(context);
         carnivalView.setVisibility(View.GONE);
         artBevelBox.addView(carnivalView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        videoView = new VideoView(context);
+        videoView.setVisibility(View.GONE);
+        videoView.setOnPreparedListener(mp -> {
+            mp.setVolume(0f, 0f);
+            mp.setLooping(true);
+            mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
+            if (running) {
+                videoView.start();
+            }
+        });
+        videoView.setOnErrorListener((mp, what, extra) -> {
+            stopVideo();
+            if (running && items.size() > 1 && consecutiveLoadFailures < items.size()) {
+                consecutiveLoadFailures++;
+                handler.postDelayed(this::nextArtwork, 800L);
+            }
+            return true;
+        });
+        LayoutParams videoLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        artBevelBox.addView(videoView, videoLp);
 
         // Subtle rounded gallery caption pill at bottom-left
         captionBox = new LinearLayout(context);
@@ -248,6 +273,24 @@ public final class ArtStageView extends FrameLayout {
         handler.removeCallbacks(advanceRunnable);
         cancelAnimations();
         carnivalView.stop();
+        stopVideo();
+    }
+
+    private void stopVideo() {
+        if (videoView.getVisibility() == View.VISIBLE || videoView.isPlaying()) {
+            try {
+                videoView.stopPlayback();
+            } catch (Exception ignored) {}
+            videoView.setVisibility(View.GONE);
+        }
+    }
+
+    public static boolean isVideoUrl(String url) {
+        if (url == null) return false;
+        String lower = url.toLowerCase(java.util.Locale.US);
+        int q = lower.indexOf('?');
+        if (q >= 0) lower = lower.substring(0, q);
+        return lower.endsWith(".mp4") || lower.endsWith(".webm");
     }
 
     public void nextArtwork() {
@@ -357,9 +400,26 @@ public final class ArtStageView extends FrameLayout {
 
         if (items.size() > 1) {
             ArtItem next = items.get((currentIndex + 1) % items.size());
-            if (next.imageUrl != null && !next.imageUrl.startsWith("live://")) {
+            if (next.imageUrl != null
+                    && !next.imageUrl.startsWith("live://")
+                    && !isVideoUrl(next.imageUrl)) {
                 imageCache.prefetch(next.imageUrl);
             }
+        }
+
+        if (isVideoUrl(item.imageUrl)) {
+            cancelAnimations();
+            carnivalView.stop();
+            carnivalView.setVisibility(View.GONE);
+            layerA.setImageDrawable(null);
+            layerB.setImageDrawable(null);
+            videoView.setVisibility(View.VISIBLE);
+            videoView.bringToFront();
+            videoView.setVideoURI(Uri.parse(item.imageUrl));
+            consecutiveLoadFailures = 0;
+            return;
+        } else {
+            stopVideo();
         }
 
         if (item.imageUrl != null && item.imageUrl.startsWith("live://mardigras")) {
