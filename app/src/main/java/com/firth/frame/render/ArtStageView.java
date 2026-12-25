@@ -70,6 +70,7 @@ public final class ArtStageView extends FrameLayout {
     private boolean shuffleEnabled = true;
     private boolean showWeather = true;
     private boolean running = false;
+    private boolean paused = false;
     private int consecutiveLoadFailures = 0;
 
     private ObjectAnimator activeFadeAnim;
@@ -78,7 +79,7 @@ public final class ArtStageView extends FrameLayout {
     private final Runnable advanceRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!running || items.size() <= 1 || intervalSec <= 0) return;
+            if (!running || paused || items.size() <= 1 || intervalSec <= 0) return;
             currentIndex = (currentIndex + 1) % items.size();
             showCurrentItem();
             scheduleNext();
@@ -263,6 +264,16 @@ public final class ArtStageView extends FrameLayout {
         currentIndex = (currentIndex - 1 + items.size()) % items.size();
         showCurrentItem();
         scheduleNext();
+    }
+
+    public boolean togglePause() {
+        paused = !paused;
+        if (paused) {
+            handler.removeCallbacks(advanceRunnable);
+        } else {
+            scheduleNext();
+        }
+        return paused;
     }
 
     private void cancelAnimations() {
@@ -461,7 +472,7 @@ public final class ArtStageView extends FrameLayout {
 
     private void scheduleNext() {
         handler.removeCallbacks(advanceRunnable);
-        if (running && items.size() > 1 && intervalSec > 0) {
+        if (running && !paused && items.size() > 1 && intervalSec > 0) {
             handler.postDelayed(advanceRunnable, intervalSec * 1000L);
         }
     }

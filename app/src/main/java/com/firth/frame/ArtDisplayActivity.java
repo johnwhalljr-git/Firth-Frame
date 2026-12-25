@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 import com.firth.frame.data.BuiltinCatalog;
 import com.firth.frame.data.CatalogRepository;
@@ -84,6 +85,13 @@ public final class ArtDisplayActivity extends Activity {
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
             stageView.previousArtwork();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE
+                || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) {
+            boolean isPaused = stageView.togglePause();
+            Toast.makeText(this, isPaused ? "Paused" : "Resumed", Toast.LENGTH_SHORT).show();
             return true;
         }
         return super.onKeyDown(keyCode, event);

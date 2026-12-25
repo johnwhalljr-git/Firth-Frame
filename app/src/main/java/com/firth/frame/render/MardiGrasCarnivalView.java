@@ -41,7 +41,6 @@ public final class MardiGrasCarnivalView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path beadPath = new Path();
 
     private final float[] px = new float[CONFETTI_COUNT];
     private final float[] py = new float[CONFETTI_COUNT];
@@ -55,6 +54,7 @@ public final class MardiGrasCarnivalView extends View {
     private final float[] br = new float[BOKEH_COUNT];
     private final float[] bSpeed = new float[BOKEH_COUNT];
 
+    private final float density;
     private String mode = MODE_BOURBON;
     private boolean running = false;
     private int cachedW = 0;
@@ -71,6 +71,7 @@ public final class MardiGrasCarnivalView extends View {
 
     public MardiGrasCarnivalView(Context context) {
         super(context);
+        this.density = context.getResources().getDisplayMetrics().density;
         Random r = new Random(2026L);
         for (int i = 0; i < CONFETTI_COUNT; i++) {
             px[i] = r.nextFloat();
@@ -104,6 +105,12 @@ public final class MardiGrasCarnivalView extends View {
     public void stop() {
         running = false;
         removeCallbacks(tick);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stop();
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -162,13 +169,14 @@ public final class MardiGrasCarnivalView extends View {
             canvas.drawCircle(cx * w, cy * h, rad, paint);
         }
 
-        // Tumbling metallic foil confetti
+        // Tumbling metallic foil confetti (density-scaled for 1080p & 4K TVs)
         for (int i = 0; i < CONFETTI_COUNT; i++) {
             float fy = (py[i] + t * speed[i] * 22f) % 1.08f - 0.04f;
             float fx = px[i] + (float) Math.sin(t * 1.4f + swayPhase[i]) * 0.02f;
             float spin = (float) Math.cos(t * 2.5f + swayPhase[i]);
-            float cw = size[i] * 1.5f;
-            float ch = Math.max(2f, size[i] * Math.abs(spin));
+            float s = size[i] * density;
+            float cw = s * 1.5f;
+            float ch = Math.max(2f * density, s * Math.abs(spin));
             paint.setColor(CARNIVAL_COLORS[colorIdx[i]]);
             paint.setAlpha(185 + (int) (Math.abs(spin) * 60));
             canvas.drawRoundRect(
@@ -176,7 +184,21 @@ public final class MardiGrasCarnivalView extends View {
                     fy * h - ch * 0.5f,
                     fx * w + cw * 0.5f,
                     fy * h + ch * 0.5f,
-                    2f, 2f, paint);
+                    2f * density, 2f * density, paint);
+        }
+
+        // Subtle golden starburst sparkles
+        paint.setColor(0xFFFDE047);
+        for (int i = 0; i < 10; i++) {
+            float pulse = (float) Math.max(0.0, Math.sin(t * 1.9f + i * 1.7f));
+            if (pulse < 0.25f) continue;
+            float sx = ((i * 0.137f + 0.08f) % 0.88f + 0.06f) * w;
+            float sy = ((i * 0.219f + 0.15f) % 0.72f + 0.14f) * h;
+            float arm = (5f + pulse * 8f) * density;
+            paint.setAlpha((int) (pulse * 210));
+            paint.setStrokeWidth(1.5f * density);
+            canvas.drawLine(sx - arm, sy, sx + arm, sy, paint);
+            canvas.drawLine(sx, sy - arm, sx, sy + arm, paint);
         }
 
         // Subtle draped carnival bead scallops in top corners
@@ -185,16 +207,16 @@ public final class MardiGrasCarnivalView extends View {
     }
 
     private void drawBeadScallop(Canvas canvas, float startX, float startY, float endX, float dropY, float t) {
-        float sway = (float) Math.sin(t * 0.8f) * 6f;
+        float sway = (float) Math.sin(t * 0.8f) * (5f * density);
+        float rad = 6f * density;
         int steps = 12;
         for (int i = 0; i <= steps; i++) {
             float f = i / (float) steps;
             float x = startX + (endX - startX) * f;
             float y = startY + (float) Math.sin(f * Math.PI) * (dropY + sway);
             paint.setColor(CARNIVAL_COLORS[i % 3]);
-            paint.setAlpha(210);
-            canvas.drawCircle(x, y, 7f, paint);
+            paint.setAlpha(215);
+            canvas.drawCircle(x, y, rad, paint);
         }
-        beadPath.reset();
     }
 }

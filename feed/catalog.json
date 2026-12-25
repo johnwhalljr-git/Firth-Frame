@@ -439,11 +439,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 12,
-    "latestVersionName": "1.2.0",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.0.apk",
-    "sha256": "ffd6805e4afab6374b1df9b4cd48524202ac81ff3b13da16fc4f75d81d3b859e",
+    "latestVersionCode": 13,
+    "latestVersionName": "1.2.1",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.1.apk",
+    "sha256": "a63c0e3fae20e85338a6fd0623da92fd1627953a17a1af9ede93786f24000bde",
     "forceUpdate": true,
-    "releaseNotes": "New Mardi Gras category with 3 live animated Carnival scenes + French Quarter night photos."
+    "releaseNotes": "Denser 4K Mardi Gras FX + sparkles, phone upload /stats counter, and Play/Pause remote key."
   }
 }

@@ -139,6 +139,13 @@ public final class PhotoUploadServer {
                     sendResponse(out, "500 Internal Server Error", "application/json",
                             ("{\"ok\":false,\"error\":\"" + err + "\"}").getBytes(StandardCharsets.UTF_8));
                 }
+            } else if ("GET".equals(method) && "/stats".equals(path)) {
+                int count = store.count();
+                double mb = store.getTotalStorageBytes() / (1024.0 * 1024.0);
+                String json = String.format(java.util.Locale.US,
+                        "{\"count\":%d,\"max\":%d,\"mb\":\"%.1f\"}",
+                        count, LocalPhotoStore.getMaxPhotos(), mb);
+                sendNoCacheResponse(out, "200 OK", "application/json", json.getBytes(StandardCharsets.UTF_8));
             } else if ("GET".equals(method) && "/list".equals(path)) {
                 List<File> files = store.listPhotoFiles();
                 StringBuilder sb = new StringBuilder("[");
@@ -274,9 +281,12 @@ public final class PhotoUploadServer {
                 + "<p>Send photos straight to the TV</p>"
                 + "<label class='btn'>Choose Photos<input id='pick' type='file' accept='image/*' multiple hidden></label>"
                 + "<div id='status'></div>"
+                + "<div id='stats' style='color:#B8B2A6;font-size:13px;margin-bottom:8px'></div>"
                 + "<div id='grid' class='grid'></div>"
                 + "<script>"
-                + "async function load(){const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
+                + "async function load(){try{const sr=await fetch('/stats');const s=await sr.json();"
+                + "document.getElementById('stats').textContent=`${s.count} / ${s.max} photos • ${s.mb} MB used on TV`;}catch{}"
+                + "const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
                 + "arr.forEach(n=>{const d=document.createElement('div');d.className='card';"
                 + "d.innerHTML=`<img src='/photo/${n}?t=${t}' loading='lazy'><button class='del' onclick=\"rot('${n}')\">Rotate</button><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
                 + "async function rot(n){await fetch('/rotate/'+n,{method:'POST'});load();}"
