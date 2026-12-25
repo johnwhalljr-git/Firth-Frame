@@ -10,7 +10,7 @@
   },
   "defaults": {
     "configRevision": 1,
-    "collectionId": "classics",
+    "collectionId": "southern_heritage",
     "frameStyle": "MATTE",
     "clockMode": "CORNER",
     "intervalSec": 120,
@@ -18,6 +18,262 @@
     "showCaptions": true
   },
   "collections": [
+    {
+      "id": "southern_heritage",
+      "title": "Southern Heritage",
+      "description": "Live oaks, verandas & classic Southern landscapes",
+      "enabled": true,
+      "items": [
+        {
+          "id": "oak_alley_1",
+          "title": "Oak Alley Plantation",
+          "subtitle": "Vacherie, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Oak_Alley_Plantation.JPG/1920px-Oak_Alley_Plantation.JPG"
+        },
+        {
+          "id": "oak_alley_2",
+          "title": "Oak Alley — Live Oak Canopy",
+          "subtitle": "Vacherie, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Oak_Alley_Plantation%2C_Louisiana_-_Big_Oaks%2C_February_2023.jpg/1920px-Oak_Alley_Plantation%2C_Louisiana_-_Big_Oaks%2C_February_2023.jpg"
+        },
+        {
+          "id": "oak_alley_3",
+          "title": "Oak Alley Mansion",
+          "subtitle": "Vacherie, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Oak_Alley_Plantation_House%2C_Louisiana%2C_18_January_2026.jpg/1920px-Oak_Alley_Plantation_House%2C_Louisiana%2C_18_January_2026.jpg"
+        },
+        {
+          "id": "oak_alley_4",
+          "title": "Oak Alley Avenue",
+          "subtitle": "Vacherie, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Oak_Alley_Plantation_House_December_27%2C_2016.jpg/1920px-Oak_Alley_Plantation_House_December_27%2C_2016.jpg"
+        },
+        {
+          "id": "houmas_house",
+          "title": "The Houmas House",
+          "subtitle": "Darrow, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/The_Houmas_01.jpg/1920px-The_Houmas_01.jpg"
+        },
+        {
+          "id": "nottoway_1",
+          "title": "Nottoway Plantation House",
+          "subtitle": "White Castle, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Nottoway_Plantation_House.jpg/1920px-Nottoway_Plantation_House.jpg"
+        },
+        {
+          "id": "nottoway_2",
+          "title": "Nottoway Veranda",
+          "subtitle": "White Castle, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Nottoway_Plantation.JPG/1920px-Nottoway_Plantation.JPG"
+        },
+        {
+          "id": "nottoway_3",
+          "title": "Nottoway Grounds",
+          "subtitle": "White Castle, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Nottoway_Plantation-014.JPG/1920px-Nottoway_Plantation-014.JPG"
+        },
+        {
+          "id": "nottoway_4",
+          "title": "Nottoway White Ballroom",
+          "subtitle": "White Castle, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Nottoway_Plantation_House_-_White_Ball_Room.jpg/1920px-Nottoway_Plantation_House_-_White_Ball_Room.jpg"
+        },
+        {
+          "id": "savannah_oaks",
+          "title": "Live Oaks & Spanish Moss",
+          "subtitle": "Savannah, Georgia",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Live_oaks_draped_with_Spanish_moss_beside_a_paved_square%2C_Savannah%2C_Georgia.jpg/1920px-Live_oaks_draped_with_Spanish_moss_beside_a_paved_square%2C_Savannah%2C_Georgia.jpg"
+        },
+        {
+          "id": "oak_moss_1",
+          "title": "Southern Live Oak in Morning Light",
+          "subtitle": "Spanish Moss Canopy",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Oak_Tree_With_Spanish_Moss_%28237190073%29.jpeg/1920px-Oak_Tree_With_Spanish_Moss_%28237190073%29.jpeg"
+        },
+        {
+          "id": "oak_moss_2",
+          "title": "Oak & Spanish Moss",
+          "subtitle": "Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Oak_and_Spanish_Moss_in_Louisiana_%283654955327%29.jpg/1920px-Oak_and_Spanish_Moss_in_Louisiana_%283654955327%29.jpg"
+        },
+        {
+          "id": "oak_moss_3",
+          "title": "Live Oak Along Henderson Levee",
+          "subtitle": "St. Martin Parish, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/2016-03-22_17_22_03_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg/1920px-2016-03-22_17_22_03_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg"
+        },
+        {
+          "id": "oak_moss_4",
+          "title": "Moss-Draped Live Oak",
+          "subtitle": "Southern Lowcountry",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Live_oak_and_spanish_moss.jpg/1920px-Live_oak_and_spanish_moss.jpg"
+        },
+        {
+          "id": "heade_magnolias_1",
+          "title": "Giant Magnolias on a Blue Velvet Cloth",
+          "subtitle": "Martin Johnson Heade",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Martin_Johnson_Heade_Giant_Magnolias_on_a_Blue_Velvet_Cloth_NGA.jpg/1920px-Martin_Johnson_Heade_Giant_Magnolias_on_a_Blue_Velvet_Cloth_NGA.jpg"
+        },
+        {
+          "id": "heade_magnolias_2",
+          "title": "Magnolia Blossom",
+          "subtitle": "Martin Johnson Heade",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Martin_Johnson_Heade_-_Magnolia_-_172-1986_-_Saint_Louis_Art_Museum.jpg/1920px-Martin_Johnson_Heade_-_Magnolia_-_172-1986_-_Saint_Louis_Art_Museum.jpg"
+        },
+        {
+          "id": "meeker_teche",
+          "title": "Bayou Teche, Louisiana",
+          "subtitle": "Joseph Rusling Meeker",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Joseph_Rusling_Meeker_-_Bayou_Teche%2C_Louisiana_-_15-2008_-_Saint_Louis_Art_Museum.jpg/1920px-Joseph_Rusling_Meeker_-_Bayou_Teche%2C_Louisiana_-_15-2008_-_Saint_Louis_Art_Museum.jpg"
+        },
+        {
+          "id": "meeker_plaquemines",
+          "title": "Bayou Plaquemines",
+          "subtitle": "Joseph Rusling Meeker (1881)",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Joseph_Meeker%2C_Bayou_Plaquemines_%281881%29.jpg/1920px-Joseph_Meeker%2C_Bayou_Plaquemines_%281881%29.jpg"
+        },
+        {
+          "id": "meeker_bayou",
+          "title": "Louisiana Bayou",
+          "subtitle": "Joseph Rusling Meeker",
+          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Joseph_Rusling_Meeker_-_Louisiana_Bayou.JPG"
+        },
+        {
+          "id": "meeker_landscape",
+          "title": "Bayou Landscape",
+          "subtitle": "Joseph Rusling Meeker",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Joseph_Rusling_Meeker_-_Bayou_Landscape.jpg/1920px-Joseph_Rusling_Meeker_-_Bayou_Landscape.jpg"
+        }
+      ]
+    },
+    {
+      "id": "coastal_art",
+      "title": "Coastal Art",
+      "description": "Gulf Coast beaches, dunes & serene seascapes",
+      "enabled": true,
+      "items": [
+        {
+          "id": "pensacola_sunset",
+          "title": "Pensacola Beach Sunset",
+          "subtitle": "Florida Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Pensacola_Beach_Sunset.jpg/1920px-Pensacola_Beach_Sunset.jpg"
+        },
+        {
+          "id": "pensacola_pier",
+          "title": "Gulf Pier at Pensacola Beach",
+          "subtitle": "Florida Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/The_beach_at_Gulf_Pier_in_Pensacola_Beach%2C_Florida.jpg/1920px-The_beach_at_Gulf_Pier_in_Pensacola_Beach%2C_Florida.jpg"
+        },
+        {
+          "id": "pensacola_shore",
+          "title": "Pensacola Beach Shoreline",
+          "subtitle": "Florida Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Pensacola_Beach_in_Florida.jpg/1920px-Pensacola_Beach_in_Florida.jpg"
+        },
+        {
+          "id": "destin_sunset",
+          "title": "Destin Beach Sunset",
+          "subtitle": "Emerald Coast, Florida",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Destin_Florida_Sunset_On_The_Beach.jpg/1920px-Destin_Florida_Sunset_On_The_Beach.jpg"
+        },
+        {
+          "id": "destin_lines",
+          "title": "Setting Sun in Destin",
+          "subtitle": "Emerald Coast, Florida",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Leading_Lines_-_to_the_setting_sun_in_Destin_Florida.jpg/1920px-Leading_Lines_-_to_the_setting_sun_in_Destin_Florida.jpg"
+        },
+        {
+          "id": "destin_emerald",
+          "title": "Emerald Coast Horizon",
+          "subtitle": "Destin, Florida",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Beach_in_Destin%2C_Florida.jpg/1920px-Beach_in_Destin%2C_Florida.jpg"
+        },
+        {
+          "id": "gulf_islands_1",
+          "title": "Gulf Islands National Seashore",
+          "subtitle": "White Sand & Sea Oats",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Gulf_Islands_National_Seashore_GUIS1787.jpg/1920px-Gulf_Islands_National_Seashore_GUIS1787.jpg"
+        },
+        {
+          "id": "gulf_islands_2",
+          "title": "Gulf Islands Dunes",
+          "subtitle": "Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Gulf_Islands_National_Seashore_GUIS1791.jpg/1920px-Gulf_Islands_National_Seashore_GUIS1791.jpg"
+        },
+        {
+          "id": "gulf_islands_3",
+          "title": "Quiet Gulf Shore",
+          "subtitle": "Gulf Islands National Seashore",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Gulf_Islands_National_Seashore_GUIS1785.jpg/1920px-Gulf_Islands_National_Seashore_GUIS1785.jpg"
+        },
+        {
+          "id": "gulf_islands_4",
+          "title": "Gulf Waters & Sky",
+          "subtitle": "Gulf Islands National Seashore",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Gulf_Islands_National_Seashore_GUIS1796.jpg/1920px-Gulf_Islands_National_Seashore_GUIS1796.jpg"
+        },
+        {
+          "id": "gulf_islands_5",
+          "title": "Coastal Breeze",
+          "subtitle": "Gulf Islands National Seashore",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Gulf_Islands_National_Seashore_GUIS1800.jpg/1920px-Gulf_Islands_National_Seashore_GUIS1800.jpg"
+        },
+        {
+          "id": "sanibel_light",
+          "title": "Sanibel Island Lighthouse",
+          "subtitle": "Southwest Florida Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Sanibel_Island_Light%2C_September_2014.jpg/1920px-Sanibel_Island_Light%2C_September_2014.jpg"
+        },
+        {
+          "id": "apalachicola_bay",
+          "title": "Apalachicola Bay",
+          "subtitle": "Big Bend Gulf Coast, Florida",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Big_Bend_Scenic_Byway_-_Apalachicola_Bay_-_NARA_-_7717283.jpg/1920px-Big_Bend_Scenic_Byway_-_Apalachicola_Bay_-_NARA_-_7717283.jpg"
+        },
+        {
+          "id": "padre_dunes",
+          "title": "Padre Island Sand Dunes",
+          "subtitle": "Texas Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Padre_Island_National_Seashore_-_sand_dunes3.jpg/1920px-Padre_Island_National_Seashore_-_sand_dunes3.jpg"
+        },
+        {
+          "id": "padre_bay",
+          "title": "South Padre Island Bay",
+          "subtitle": "Texas Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/South_Padre_Island_Bay.jpg/1920px-South_Padre_Island_Bay.jpg"
+        },
+        {
+          "id": "padre_panorama",
+          "title": "South Padre Island Panorama",
+          "subtitle": "Texas Gulf Coast",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/South_Padre_Island_beach_panorama.jpg/1920px-South_Padre_Island_beach_panorama.jpg"
+        },
+        {
+          "id": "green_heron_gulf",
+          "title": "Coastal Green Heron",
+          "subtitle": "South Padre Island",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Green_heron_%28Butorides_virescens%29%2C_South_Padre_Island%2C_Texas%2C_USA.jpg/1920px-Green_heron_%28Butorides_virescens%29%2C_South_Padre_Island%2C_Texas%2C_USA.jpg"
+        },
+        {
+          "id": "homer_breezing",
+          "title": "Breezing Up (A Fair Wind)",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Winslow_Homer_-_Breezing_Up_%28A_Fair_Wind%29.jpg/1920px-Winslow_Homer_-_Breezing_Up_%28A_Fair_Wind%29.jpg"
+        },
+        {
+          "id": "homer_sunlight",
+          "title": "Sunlight on the Coast",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Winslow_Homer_-_Sunlight_on_the_Coast_-_Google_Art_Project.jpg/1920px-Winslow_Homer_-_Sunlight_on_the_Coast_-_Google_Art_Project.jpg"
+        },
+        {
+          "id": "heade_marsh_sunset",
+          "title": "Sunset over the Marsh",
+          "subtitle": "Martin Johnson Heade",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Sunset_over_the_Marsh-Martin_Johnson_Heade.jpg/1920px-Sunset_over_the_Marsh-Martin_Johnson_Heade.jpg"
+        }
+      ]
+    },
     {
       "id": "classics",
       "title": "Classic Paintings",
@@ -51,16 +307,16 @@
       "enabled": true,
       "items": [
         {
-          "id": "yosemite",
-          "title": "Valley of the Yosemite",
-          "subtitle": "Albert Bierstadt",
-          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Albert_Bierstadt_-_Valley_of_the_Yosemite_-_Google_Art_Project.jpg/1920px-Albert_Bierstadt_-_Valley_of_the_Yosemite_-_Google_Art_Project.jpg"
+          "id": "newbury_marshes",
+          "title": "Sunlight and Shadow: The Newbury Marshes",
+          "subtitle": "Martin Johnson Heade",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Martin_Johnson_Heade_-_Sunlight_and_Shadow-_The_Newbury_Marshes_-_Google_Art_Project.jpg/1920px-Martin_Johnson_Heade_-_Sunlight_and_Shadow-_The_Newbury_Marshes_-_Google_Art_Project.jpg"
         },
         {
-          "id": "oxbow",
-          "title": "The Oxbow",
-          "subtitle": "Thomas Cole",
-          "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Cole_Thomas_The_Oxbow_%28The_Connecticut_River_near_Northampton_1836%29.jpg/1920px-Cole_Thomas_The_Oxbow_%28The_Connecticut_River_near_Northampton_1836%29.jpg"
+          "id": "prouts_neck",
+          "title": "West Point, Prouts Neck",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Winslow_Homer_West_Point%2C_Prouts_Neck.jpg/1920px-Winslow_Homer_West_Point%2C_Prouts_Neck.jpg"
         }
       ]
     }
