@@ -162,11 +162,10 @@ public final class ArtStageView extends FrameLayout {
 
     private void applyStyle() {
         if (FramePrefs.STYLE_MATTE.equals(frameStyle)) {
-            frameContainer.setBackgroundColor(Color.parseColor("#1A1917"));
-            int outerPad = dp(42);
-            frameContainer.setPadding(outerPad, dp(32), outerPad, dp(32));
+            frameContainer.setBackgroundColor(Color.parseColor("#EFECE4"));
+            frameContainer.setPadding(0, 0, 0, 0);
             matteBox.setBackgroundColor(Color.parseColor("#EFECE4"));
-            int matPad = dp(38);
+            int matPad = dp(28);
             matteBox.setPadding(matPad, matPad, matPad, matPad);
         } else {
             frameContainer.setBackgroundColor(Color.BLACK);

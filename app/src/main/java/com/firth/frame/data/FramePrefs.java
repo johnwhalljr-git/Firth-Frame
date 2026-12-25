@@ -84,7 +84,8 @@ public final class FramePrefs {
     public int cycleIntervalSec() {
         int cur = getIntervalSec();
         int next;
-        if (cur == 30) next = 120;
+        if (cur == 30) next = 60;
+        else if (cur == 60) next = 120;
         else if (cur == 120) next = 300;
         else if (cur == 300) next = 900;
         else if (cur == 900) next = 0;

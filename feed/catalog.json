@@ -322,11 +322,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 1,
-    "latestVersionName": "1.0.0",
-    "apkUrl": "",
-    "sha256": "",
-    "forceUpdate": false,
-    "releaseNotes": ""
+    "latestVersionCode": 2,
+    "latestVersionName": "1.0.1",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.1.apk",
+    "sha256": "e8c3edbd24120d95b1f181e369c83180942c4a781252c3abe053ebe466e46c4e",
+    "forceUpdate": true,
+    "releaseNotes": "Larger gallery frame with no outer black border + 1 min slideshow option."
   }
 }
