@@ -122,13 +122,20 @@ public final class PhotoUploadServer {
                 sendResponse(out, "200 OK", "text/html; charset=utf-8", buildUploadHtml().getBytes(StandardCharsets.UTF_8));
             } else if ("POST".equals(method) && "/upload".equals(path)) {
                 if (contentLength <= 0) {
-                    sendResponse(out, "400 Bad Request", "text/plain", "Empty upload".getBytes(StandardCharsets.UTF_8));
+                    sendResponse(out, "400 Bad Request", "application/json",
+                            "{\"ok\":false,\"error\":\"Empty upload\"}".getBytes(StandardCharsets.UTF_8));
                     return;
                 }
-                BoundedInputStream bounded = new BoundedInputStream(rawIn, contentLength);
-                store.saveUploadedImage(bounded);
-                if (listener != null) listener.onPhotosChanged(store.count());
-                sendResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                try {
+                    BoundedInputStream bounded = new BoundedInputStream(rawIn, contentLength);
+                    store.saveUploadedImage(bounded);
+                    if (listener != null) listener.onPhotosChanged(store.count());
+                    sendResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                } catch (Exception e) {
+                    String err = e.getMessage() != null ? e.getMessage().replace("\"", "'") : "Upload failed";
+                    sendResponse(out, "500 Internal Server Error", "application/json",
+                            ("{\"ok\":false,\"error\":\"" + err + "\"}").getBytes(StandardCharsets.UTF_8));
+                }
             } else if ("GET".equals(method) && "/list".equals(path)) {
                 List<File> files = store.listPhotoFiles();
                 StringBuilder sb = new StringBuilder("[");
@@ -137,7 +144,7 @@ public final class PhotoUploadServer {
                     sb.append('"').append(files.get(i).getName()).append('"');
                 }
                 sb.append(']');
-                sendResponse(out, "200 OK", "application/json", sb.toString().getBytes(StandardCharsets.UTF_8));
+                sendNoCacheResponse(out, "200 OK", "application/json", sb.toString().getBytes(StandardCharsets.UTF_8));
             } else if ("GET".equals(method) && path.startsWith("/photo/")) {
                 String name = path.substring("/photo/".length());
                 File f = store.getPhotoFile(name);
@@ -171,6 +178,17 @@ public final class PhotoUploadServer {
     private static void sendResponse(OutputStream out, String status, String contentType, byte[] body) throws Exception {
         String headers = "HTTP/1.1 " + status + "\r\n"
                 + "Content-Type: " + contentType + "\r\n"
+                + "Content-Length: " + body.length + "\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(headers.getBytes(StandardCharsets.US_ASCII));
+        out.write(body);
+        out.flush();
+    }
+
+    private static void sendNoCacheResponse(OutputStream out, String status, String contentType, byte[] body) throws Exception {
+        String headers = "HTTP/1.1 " + status + "\r\n"
+                + "Content-Type: " + contentType + "\r\n"
+                + "Cache-Control: no-store\r\n"
                 + "Content-Length: " + body.length + "\r\n"
                 + "Connection: close\r\n\r\n";
         out.write(headers.getBytes(StandardCharsets.US_ASCII));
@@ -247,10 +265,10 @@ public final class PhotoUploadServer {
                 + "d.innerHTML=`<img src='/photo/${n}'><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
                 + "async function del(n){await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
-                + "const st=document.getElementById('status');let ok=0;for(let i=0;i<files.length;i++){"
+                + "const st=document.getElementById('status');let ok=0;let fail=0;for(let i=0;i<files.length;i++){"
                 + "st.textContent=`Sending ${i+1} of ${files.length}...`;"
-                + "const res=await fetch('/upload',{method:'POST',body:files[i]});if(res.ok)ok++;}"
-                + "st.textContent=`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
+                + "try{const res=await fetch('/upload',{method:'POST',body:files[i]});if(res.ok)ok++;else fail++;}catch{fail++;}}"
+                + "st.textContent=fail?`Added ${ok} photo(s). ${fail} could not be uploaded.`:`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
                 + "load();</script></body></html>";
     }
 }

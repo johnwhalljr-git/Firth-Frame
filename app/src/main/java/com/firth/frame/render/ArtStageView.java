@@ -229,6 +229,7 @@ public final class ArtStageView extends FrameLayout {
                 if (running && showWeather && text != null && !text.isEmpty()) {
                     weatherView.setText(text);
                     weatherView.setVisibility(View.VISIBLE);
+                    cornerInfoBox.setVisibility(View.VISIBLE);
                 }
             });
         } else {
@@ -304,7 +305,9 @@ public final class ArtStageView extends FrameLayout {
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
             lp.setMargins(0, 0, inset, inset);
             cornerInfoBox.setLayoutParams(lp);
-            cornerInfoBox.setVisibility(showWeather ? View.VISIBLE : View.GONE);
+            // Keep hidden until actual weather text arrives so we never render an empty pill
+            boolean hasWeatherText = weatherView.getText() != null && weatherView.getText().length() > 0;
+            cornerInfoBox.setVisibility(showWeather && hasWeatherText ? View.VISIBLE : View.GONE);
         } else if (FramePrefs.CLOCK_CENTER.equals(clockMode)) {
             clockView.setVisibility(View.VISIBLE);
             dateView.setVisibility(View.VISIBLE);
@@ -413,7 +416,8 @@ public final class ArtStageView extends FrameLayout {
     }
 
     private void updateCaption(ArtItem item) {
-        if (!showCaptions || (item.title.isEmpty() && item.subtitle.isEmpty())) {
+        boolean isGenericLocal = "Family Photo".equals(item.title) && item.subtitle.isEmpty();
+        if (!showCaptions || isGenericLocal || (item.title.isEmpty() && item.subtitle.isEmpty())) {
             captionBox.setVisibility(View.GONE);
             return;
         }

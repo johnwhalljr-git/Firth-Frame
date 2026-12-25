@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 7,
-    "latestVersionName": "1.0.6",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.6.apk",
-    "sha256": "bc4634c4b2925bf6da79ae50f2775d2b32a1e03f588d37fe6395f783f9b253a8",
+    "latestVersionCode": 8,
+    "latestVersionName": "1.0.7",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.7.apk",
+    "sha256": "82d71e8564b5619d05fe571263344286da2b6e2fbab83e5c817bbe0b6554ec7d",
     "forceUpdate": true,
-    "releaseNotes": "Scan QR code to upload family photos from any phone on the same Wi-Fi!"
+    "releaseNotes": "Cleaner weather/caption pills and stronger phone photo upload error handling."
   }
 }

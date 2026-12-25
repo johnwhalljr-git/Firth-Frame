@@ -106,7 +106,10 @@ public final class UploadActivity extends Activity {
         viewNowButton.setTypeface(Typeface.DEFAULT_BOLD);
         viewNowButton.setBackgroundResource(R.drawable.primary_button_bg);
         viewNowButton.setPadding(dp(26), dp(12), dp(26), dp(12));
-        viewNowButton.setEnabled(store.count() > 0);
+        boolean hasPhotos = store.count() > 0;
+        viewNowButton.setEnabled(hasPhotos);
+        viewNowButton.setFocusable(hasPhotos);
+        viewNowButton.setAlpha(hasPhotos ? 1f : 0.45f);
         viewNowButton.setOnClickListener(v -> {
             new FramePrefs(this).setSelectedCollectionId(LocalPhotoStore.COLLECTION_ID);
             Intent i = new Intent(this, ArtDisplayActivity.class);
@@ -139,7 +142,10 @@ public final class UploadActivity extends Activity {
         }
         server = new PhotoUploadServer(store, count -> runOnUiThread(() -> {
             updateCountText(count);
-            viewNowButton.setEnabled(count > 0);
+            boolean hasAny = count > 0;
+            viewNowButton.setEnabled(hasAny);
+            viewNowButton.setFocusable(hasAny);
+            viewNowButton.setAlpha(hasAny ? 1f : 0.45f);
         }));
         try {
             int port = server.start();
