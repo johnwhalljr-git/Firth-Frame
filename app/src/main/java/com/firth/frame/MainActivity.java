@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private TextView subtitleView;
     private TextView memoryStatusView;
     private TextView bannerView;
+    private ScrollView mainScrollView;
     private Button startArtButton;
     private Button updateButton;
     private RecyclerView galleryList;
@@ -69,6 +70,8 @@ public final class MainActivity extends Activity {
     private TextView forceUpdateStatus;
     private Button forceInstallButton;
     private File stagedUpdateApk;
+    private boolean updateCheckInFlight = false;
+    private long lastAutoCheckMs = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,17 +85,7 @@ public final class MainActivity extends Activity {
         buildUi();
         currentConfig = repository.loadCachedOrFallback();
         renderConfig(currentConfig, true);
-
-        // Fetch latest catalog, remote feature flags, and update info from GitHub
-        repository.refreshAsync((config, fromNetwork) -> {
-            currentConfig = config;
-            renderConfig(config, false);
-            if (fromNetwork && updateManager.isUpdateAvailable(config.updateInfo)) {
-                handleAvailableUpdate(config.updateInfo);
-            } else if (fromNetwork) {
-                updateManager.cleanupStaleApks();
-            }
-        });
+        checkForRemoteUpdate(true);
     }
 
     @Override
@@ -104,6 +97,27 @@ public final class MainActivity extends Activity {
         if (currentConfig != null && galleryAdapter != null) {
             galleryAdapter.setCollections(buildDisplayCollections(currentConfig), prefs.getSelectedCollectionId());
         }
+        // SingleTask launches hit onResume() instead of onCreate() when reopening from Home
+        checkForRemoteUpdate(false);
+    }
+
+    private void checkForRemoteUpdate(boolean force) {
+        if (updateCheckInFlight) return;
+        if (forceUpdateOverlay != null && forceUpdateOverlay.getVisibility() == View.VISIBLE) return;
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastAutoCheckMs) < 15_000L) return;
+        updateCheckInFlight = true;
+        lastAutoCheckMs = now;
+        repository.refreshAsync((config, fromNetwork) -> {
+            updateCheckInFlight = false;
+            currentConfig = config;
+            renderConfig(config, false);
+            if (fromNetwork && updateManager.isUpdateAvailable(config.updateInfo)) {
+                handleAvailableUpdate(config.updateInfo);
+            } else if (fromNetwork) {
+                updateManager.cleanupStaleApks();
+            }
+        });
     }
 
     @Override
@@ -126,6 +140,7 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(getColor(R.color.bg_gallery));
 
         ScrollView scroll = new ScrollView(this);
+        this.mainScrollView = scroll;
         scroll.setFillViewport(true);
         scroll.setClipChildren(false);
         root.addView(scroll, new FrameLayout.LayoutParams(
@@ -507,10 +522,26 @@ public final class MainActivity extends Activity {
         return new OptionCardHolder(card, valueTv);
     }
 
+    private void showForceUpdateOverlay(boolean show) {
+        if (show) {
+            mainScrollView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            mainScrollView.setEnabled(false);
+            forceUpdateOverlay.setVisibility(View.VISIBLE);
+            forceUpdateOverlay.bringToFront();
+            forceUpdateOverlay.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            forceUpdateOverlay.requestFocus();
+        } else {
+            forceUpdateOverlay.setVisibility(View.GONE);
+            mainScrollView.setEnabled(true);
+            mainScrollView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            startArtButton.requestFocus();
+        }
+    }
+
     private void handleAvailableUpdate(RemoteConfig.UpdateInfo info) {
         if (info == null) return;
         if (info.forceUpdate) {
-            forceUpdateOverlay.setVisibility(View.VISIBLE);
+            showForceUpdateOverlay(true);
             forceUpdateStatus.setText("Downloading update v" + info.latestVersionName + "...");
             forceInstallButton.setEnabled(false);
             forceInstallButton.setText("Downloading...");
@@ -522,17 +553,17 @@ public final class MainActivity extends Activity {
                     forceUpdateStatus.setText("Firth Frame v" + info.latestVersionName + " is ready." + notes);
                     forceInstallButton.setEnabled(true);
                     forceInstallButton.setText(R.string.install_update_now);
-                    forceInstallButton.requestFocus();
+                    forceInstallButton.post(() -> forceInstallButton.requestFocus());
                 }
 
                 @Override
                 public void onError(String message) {
-                    forceUpdateOverlay.setVisibility(View.GONE);
+                    showForceUpdateOverlay(false);
                     Toast.makeText(MainActivity.this, "Update error: " + message, Toast.LENGTH_LONG).show();
                 }
             });
         } else {
-            updateButton.setVisibility(View.VISIBLE);
+            updateButton.setText(R.string.update_available);
         }
     }
 

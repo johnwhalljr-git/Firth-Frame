@@ -80,6 +80,8 @@ public final class CatalogRepository {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlString).openConnection();
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(10000);
+        conn.setUseCaches(false);
+        conn.setRequestProperty("Cache-Control", "no-cache");
         conn.setRequestProperty("User-Agent", "FirthFrame/" + BuildConfig.VERSION_NAME);
         try {
             int code = conn.getResponseCode();

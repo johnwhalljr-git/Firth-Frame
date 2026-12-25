@@ -439,11 +439,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 13,
-    "latestVersionName": "1.2.1",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.1.apk",
-    "sha256": "a63c0e3fae20e85338a6fd0623da92fd1627953a17a1af9ede93786f24000bde",
+    "latestVersionCode": 14,
+    "latestVersionName": "1.2.2",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.2.apk",
+    "sha256": "a786ae0475bcb8718c215b984d9356a9fa06a84a28bbf4d39cc704c0dcc599bd",
     "forceUpdate": true,
-    "releaseNotes": "Denser 4K Mardi Gras FX + sparkles, phone upload /stats counter, and Play/Pause remote key."
+    "releaseNotes": "Reliable auto-update check on app open + traps D-pad focus inside the update dialog."
   }
 }
