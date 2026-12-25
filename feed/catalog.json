@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 18,
-    "latestVersionName": "1.3.0",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.3.0.apk",
-    "sha256": "039a871278ffdc556ee23241c03b8149cfa593eaa0cdcaf4f32647a9012899ff",
+    "latestVersionCode": 19,
+    "latestVersionName": "1.3.1",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.3.1.apk",
+    "sha256": "3c8655d605a600216cf2e6d69dbe535fbdff616833fed73a0eac19853d23dac4",
     "forceUpdate": true,
-    "releaseNotes": "Added muted looping MP4/WebM ambient video wallpaper support."
+    "releaseNotes": "Family Photo Albums: create, rename, delete albums & organize photos right from your phone!"
   }
 }

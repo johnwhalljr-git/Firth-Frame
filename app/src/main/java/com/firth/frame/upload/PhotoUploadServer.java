@@ -3,6 +3,8 @@ package com.firth.frame.upload;
 import com.firth.frame.data.LocalPhotoStore;
 import com.firth.frame.render.ImageCacheManager;
 
+import org.json.JSONObject;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -18,12 +20,13 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * Tiny embedded HTTP server that runs ONLY while the TV's QR upload screen is open.
- * Lets any phone on the same Wi-Fi send photos straight to Firth Frame with zero setup.
+ * Lets any phone on the same Wi-Fi upload, rotate, delete, and organize family photos into albums.
  */
 public final class PhotoUploadServer {
 
@@ -109,12 +112,14 @@ public final class PhotoUploadServer {
             if (parts.length < 2) return;
             String method = parts[0];
             String fullPath = parts[1];
-            String path = fullPath.contains("?") ? fullPath.substring(0, fullPath.indexOf('?')) : fullPath;
+            int qIdx = fullPath.indexOf('?');
+            String path = qIdx >= 0 ? fullPath.substring(0, qIdx) : fullPath;
+            String query = qIdx >= 0 ? fullPath.substring(qIdx + 1) : "";
 
             int contentLength = 0;
             String header;
             while ((header = readLine(rawIn)) != null && !header.isEmpty()) {
-                if (header.toLowerCase().startsWith("content-length:")) {
+                if (header.toLowerCase(Locale.US).startsWith("content-length:")) {
                     try {
                         contentLength = Integer.parseInt(header.substring(15).trim());
                     } catch (NumberFormatException ignored) {}
@@ -130,19 +135,20 @@ public final class PhotoUploadServer {
                     return;
                 }
                 try {
+                    String albumId = queryParam(query, "album");
                     BoundedInputStream bounded = new BoundedInputStream(rawIn, contentLength);
-                    store.saveUploadedImage(bounded);
+                    store.saveUploadedImage(bounded, albumId);
                     if (listener != null) listener.onPhotosChanged(store.count());
-                    sendResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                    sendNoCacheResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
                 } catch (Exception e) {
                     String err = e.getMessage() != null ? e.getMessage().replace("\"", "'") : "Upload failed";
-                    sendResponse(out, "500 Internal Server Error", "application/json",
+                    sendNoCacheResponse(out, "500 Internal Server Error", "application/json",
                             ("{\"ok\":false,\"error\":\"" + err + "\"}").getBytes(StandardCharsets.UTF_8));
                 }
             } else if ("GET".equals(method) && "/stats".equals(path)) {
                 int count = store.count();
                 double mb = store.getTotalStorageBytes() / (1024.0 * 1024.0);
-                String json = String.format(java.util.Locale.US,
+                String json = String.format(Locale.US,
                         "{\"count\":%d,\"max\":%d,\"mb\":\"%.1f\"}",
                         count, LocalPhotoStore.getMaxPhotos(), mb);
                 sendNoCacheResponse(out, "200 OK", "application/json", json.getBytes(StandardCharsets.UTF_8));
@@ -155,6 +161,22 @@ public final class PhotoUploadServer {
                 }
                 sb.append(']');
                 sendNoCacheResponse(out, "200 OK", "application/json", sb.toString().getBytes(StandardCharsets.UTF_8));
+            } else if ("GET".equals(method) && "/albums".equals(path)) {
+                sendNoCacheResponse(out, "200 OK", "application/json",
+                        store.getAlbumsJson().getBytes(StandardCharsets.UTF_8));
+            } else if ("POST".equals(method) && "/albums".equals(path)) {
+                String body = readBodyString(rawIn, contentLength);
+                String name = new JSONObject(body).optString("name", "");
+                String id = store.createAlbum(name);
+                if (id == null) {
+                    sendNoCacheResponse(out, "400 Bad Request", "application/json",
+                            "{\"ok\":false}".getBytes(StandardCharsets.UTF_8));
+                } else {
+                    sendNoCacheResponse(out, "200 OK", "application/json",
+                            ("{\"ok\":true,\"id\":\"" + id + "\"}").getBytes(StandardCharsets.UTF_8));
+                }
+            } else if (path.startsWith("/albums/")) {
+                handleAlbumSubpath(method, path.substring("/albums/".length()), rawIn, contentLength, out);
             } else if ("GET".equals(method) && path.startsWith("/photo/")) {
                 String name = path.substring("/photo/".length());
                 File f = store.getPhotoFile(name);
@@ -185,6 +207,59 @@ public final class PhotoUploadServer {
                 sendResponse(out, "404 Not Found", "text/plain", "Not found".getBytes(StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) {}
+    }
+
+    private void handleAlbumSubpath(
+            String method, String rest, InputStream rawIn, int contentLength, OutputStream out) throws Exception {
+        String[] segs = rest.split("/");
+        if (segs.length == 1 && "DELETE".equals(method)) {
+            boolean ok = store.deleteAlbum(segs[0]);
+            sendNoCacheResponse(out, ok ? "200 OK" : "404 Not Found", "application/json",
+                    (ok ? "{\"ok\":true}" : "{\"ok\":false}").getBytes(StandardCharsets.UTF_8));
+        } else if (segs.length == 2 && "POST".equals(method) && "rename".equals(segs[1])) {
+            String body = readBodyString(rawIn, contentLength);
+            String name = new JSONObject(body).optString("name", "");
+            boolean ok = store.renameAlbum(segs[0], name);
+            sendNoCacheResponse(out, ok ? "200 OK" : "400 Bad Request", "application/json",
+                    (ok ? "{\"ok\":true}" : "{\"ok\":false}").getBytes(StandardCharsets.UTF_8));
+        } else if (segs.length == 3 && "photo".equals(segs[1])) {
+            boolean ok;
+            if ("POST".equals(method)) {
+                ok = store.addPhotoToAlbum(segs[0], segs[2]);
+            } else if ("DELETE".equals(method)) {
+                ok = store.removePhotoFromAlbum(segs[0], segs[2]);
+            } else {
+                ok = false;
+            }
+            sendNoCacheResponse(out, ok ? "200 OK" : "400 Bad Request", "application/json",
+                    (ok ? "{\"ok\":true}" : "{\"ok\":false}").getBytes(StandardCharsets.UTF_8));
+        } else {
+            sendNoCacheResponse(out, "404 Not Found", "application/json",
+                    "{\"ok\":false}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String queryParam(String query, String key) {
+        if (query == null || query.isEmpty()) return null;
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0 && key.equals(pair.substring(0, eq))) {
+                return pair.substring(eq + 1);
+            }
+        }
+        return null;
+    }
+
+    private static String readBodyString(InputStream in, int length) throws Exception {
+        if (length <= 0 || length > 8192) return "{}";
+        byte[] buf = new byte[length];
+        int read = 0;
+        while (read < length) {
+            int n = in.read(buf, read, length - read);
+            if (n < 0) break;
+            read += n;
+        }
+        return new String(buf, 0, read, StandardCharsets.UTF_8);
     }
 
     private static String readLine(InputStream in) throws Exception {
@@ -267,34 +342,80 @@ public final class PhotoUploadServer {
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
                 + "<title>Firth Frame Upload</title>"
                 + "<style>"
-                + "body{font-family:-apple-system,system-ui,sans-serif;background:#141413;color:#F5F2EB;margin:0;padding:20px;text-align:center}"
-                + "h1{font-family:Georgia,serif;color:#E5C17B;margin:6px 0}"
-                + "p{color:#B8B2A6;margin:4px 0 20px}"
-                + ".btn{display:inline-block;background:#E5C17B;color:#141413;font-weight:700;font-size:17px;padding:14px 28px;border-radius:28px;cursor:pointer}"
-                + "#status{margin:16px 0;font-size:15px;color:#7FB088;min-height:22px}"
-                + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:20px}"
+                + "body{font-family:-apple-system,system-ui,sans-serif;background:#141413;color:#F5F2EB;margin:0;padding:18px;text-align:center}"
+                + "h1{font-family:Georgia,serif;color:#E5C17B;margin:4px 0}"
+                + "p{color:#B8B2A6;margin:4px 0 14px;font-size:14px}"
+                + ".pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 12px}"
+                + ".pill{background:#22211F;border:1px solid #444;color:#F5F2EB;border-radius:20px;padding:7px 14px;font-size:14px}"
+                + ".pill.active{background:#E5C17B;color:#141413;border-color:#E5C17B;font-weight:700}"
+                + ".pill.new{border-style:dashed;color:#E5C17B}"
+                + ".album-actions{display:flex;gap:8px;justify-content:center;margin:0 0 12px}"
+                + ".btn{display:inline-block;background:#E5C17B;color:#141413;font-weight:700;font-size:16px;padding:12px 26px;border-radius:26px;cursor:pointer}"
+                + "#status{margin:12px 0 4px;font-size:14px;color:#7FB088;min-height:20px}"
+                + "#stats{color:#B8B2A6;font-size:13px;margin-bottom:10px}"
+                + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}"
                 + ".card{background:#22211F;border-radius:10px;overflow:hidden;padding-bottom:8px}"
-                + ".card img{width:100%;height:96px;object-fit:cover;display:block}"
-                + ".del{margin-top:6px;margin-left:4px;background:none;border:1px solid #555;color:#F5F2EB;border-radius:12px;padding:4px 10px;font-size:12px}"
+                + ".card img{width:100%;height:100px;object-fit:cover;display:block}"
+                + ".acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px 4px 0}"
+                + ".mini{background:none;border:1px solid #555;color:#F5F2EB;border-radius:12px;padding:4px 9px;font-size:12px}"
+                + ".mini.on{background:#7FB088;color:#141413;border-color:#7FB088;font-weight:700}"
+                + ".picker{padding:6px 6px 2px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;border-top:1px solid #333;margin-top:6px}"
                 + "</style></head><body>"
                 + "<h1>Firth Frame</h1>"
-                + "<p>Send photos straight to the TV</p>"
-                + "<label class='btn'>Choose Photos<input id='pick' type='file' accept='image/*' multiple hidden></label>"
+                + "<p>Send &amp; organize family photos on the TV</p>"
+                + "<div id='pills' class='pills'></div>"
+                + "<div id='albumActs' class='album-actions'></div>"
+                + "<label class='btn' id='uploadLabel'>Choose Photos<input id='pick' type='file' accept='image/*' multiple hidden></label>"
                 + "<div id='status'></div>"
-                + "<div id='stats' style='color:#B8B2A6;font-size:13px;margin-bottom:8px'></div>"
+                + "<div id='stats'></div>"
                 + "<div id='grid' class='grid'></div>"
                 + "<script>"
-                + "async function load(){try{const sr=await fetch('/stats');const s=await sr.json();"
-                + "document.getElementById('stats').textContent=`${s.count} / ${s.max} photos • ${s.mb} MB used on TV`;}catch{}"
-                + "const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
-                + "arr.forEach(n=>{const d=document.createElement('div');d.className='card';"
-                + "d.innerHTML=`<img src='/photo/${n}?t=${t}' loading='lazy'><button class='del' onclick=\"rot('${n}')\">Rotate</button><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
+                + "let allPhotos=[],albums=[],activeAlbum='',openPicker=null;"
+                + "async function load(){"
+                + "const [sr,lr,ar]=await Promise.all([fetch('/stats'),fetch('/list'),fetch('/albums')]);"
+                + "const s=await sr.json();allPhotos=await lr.json();albums=(await ar.json()).albums||[];"
+                + "if(activeAlbum && !albums.find(a=>a.id===activeAlbum)) activeAlbum='';"
+                + "document.getElementById('stats').textContent=`${s.count} / ${s.max} photos • ${s.mb} MB used on TV`;"
+                + "renderPills();renderGrid();}"
+                + "function renderPills(){"
+                + "const p=document.getElementById('pills');p.innerHTML='';"
+                + "const all=document.createElement('button');all.className='pill'+(!activeAlbum?' active':'');all.textContent=`All Photos (${allPhotos.length})`;all.onclick=()=>{activeAlbum='';openPicker=null;renderPills();renderGrid();};p.appendChild(all);"
+                + "albums.forEach(a=>{const b=document.createElement('button');b.className='pill'+(activeAlbum===a.id?' active':'');b.textContent=`${a.name} (${a.photos.length})`;b.onclick=()=>{activeAlbum=a.id;openPicker=null;renderPills();renderGrid();};p.appendChild(b);});"
+                + "const nb=document.createElement('button');nb.className='pill new';nb.textContent='+ New Album';nb.onclick=createAlbum;p.appendChild(nb);"
+                + "const act=document.getElementById('albumActs');act.innerHTML='';"
+                + "const lbl=document.getElementById('uploadLabel');"
+                + "const cur=albums.find(a=>a.id===activeAlbum);"
+                + "lbl.childNodes[0].textContent=cur?`Add Photos to ${cur.name}`:'Choose Photos';"
+                + "if(cur){const rn=document.createElement('button');rn.className='mini';rn.textContent='Rename Album';rn.onclick=()=>renameAlbum(cur);act.appendChild(rn);"
+                + "const dl=document.createElement('button');dl.className='mini';dl.textContent='Delete Album';dl.onclick=()=>deleteAlbum(cur);act.appendChild(dl);}}"
+                + "function renderGrid(){"
+                + "const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
+                + "const cur=albums.find(a=>a.id===activeAlbum);"
+                + "const list=cur?cur.photos:allPhotos;"
+                + "if(!list.length){g.innerHTML=`<p style='grid-column:1/-1'>${cur?'No photos in this album yet. Tap Add Photos above or assign from All Photos.':'No photos uploaded yet.'}</p>`;return;}"
+                + "list.forEach(n=>{const d=document.createElement('div');d.className='card';"
+                + "let h=`<img src='/photo/${n}?t=${t}' loading='lazy'><div class='acts'>`;"
+                + "h+=`<button class='mini' onclick=\"rot('${n}')\">Rotate</button>`;"
+                + "if(cur){h+=`<button class='mini' onclick=\"toggleAlbum('${cur.id}','${n}',true)\">Remove</button>`;}"
+                + "else{if(albums.length)h+=`<button class='mini' onclick=\"openPicker=openPicker==='${n}'?null:'${n}';renderGrid();\">Albums</button>`;"
+                + "h+=`<button class='mini' onclick=\"del('${n}')\">Delete</button>`;}"
+                + "h+=`</div>`;"
+                + "if(!cur && openPicker==='${n}' && albums.length){h+=`<div class='picker'>`+albums.map(a=>{const has=a.photos.includes(n);return `<button class='mini${has?' on':''}' onclick=\"toggleAlbum('${a.id}','${n}',${has})\">${has?'✓ ':''}${a.name}</button>`;}).join('')+`</div>`;}"
+                + "d.innerHTML=h;g.appendChild(d);});}"
+                + "async function createAlbum(){const name=prompt('New album name (e.g. Grandkids):');if(!name||!name.trim())return;"
+                + "const r=await fetch('/albums',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});"
+                + "const j=await r.json();if(j.ok){activeAlbum=j.id;load();}}"
+                + "async function renameAlbum(a){const name=prompt('Rename album:',a.name);if(!name||!name.trim())return;"
+                + "await fetch('/albums/'+a.id+'/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});load();}"
+                + "async function deleteAlbum(a){if(!confirm(`Delete album \"${a.name}\"? Your photos will stay safe in All Photos.`))return;"
+                + "await fetch('/albums/'+a.id,{method:'DELETE'});activeAlbum='';load();}"
+                + "async function toggleAlbum(aid,n,has){await fetch(`/albums/${aid}/photo/${n}`,{method:has?'DELETE':'POST'});load();}"
                 + "async function rot(n){await fetch('/rotate/'+n,{method:'POST'});load();}"
-                + "async function del(n){await fetch('/photo/'+n,{method:'DELETE'});load();}"
+                + "async function del(n){if(!confirm('Delete this photo from the TV?'))return;await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
-                + "const st=document.getElementById('status');let ok=0;let fail=0;let lastErr='';for(let i=0;i<files.length;i++){"
-                + "st.textContent=`Sending ${i+1} of ${files.length}...`;"
-                + "try{const res=await fetch('/upload',{method:'POST',body:files[i]});if(res.ok)ok++;else{fail++;try{const j=await res.json();if(j.error)lastErr=j.error;}catch{}}}catch{fail++;lastErr='Connection dropped';}}"
+                + "const st=document.getElementById('status');let ok=0;let fail=0;let lastErr='';const q=activeAlbum?'?album='+activeAlbum:'';"
+                + "for(let i=0;i<files.length;i++){st.textContent=`Sending ${i+1} of ${files.length}...`;"
+                + "try{const res=await fetch('/upload'+q,{method:'POST',body:files[i]});if(res.ok)ok++;else{fail++;try{const j=await res.json();if(j.error)lastErr=j.error;}catch{}}}catch{fail++;lastErr='Connection dropped';}}"
                 + "st.textContent=fail?`Added ${ok} photo(s). ${fail} failed${lastErr?' ('+lastErr+')':''}.`:`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
                 + "load();</script></body></html>";
     }

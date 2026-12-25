@@ -39,8 +39,9 @@ public final class ArtDisplayActivity extends Activity {
             collectionId = prefs.getSelectedCollectionId();
         }
         List<ArtItem> items = null;
-        if (LocalPhotoStore.COLLECTION_ID.equals(collectionId)) {
-            ArtCollection local = new LocalPhotoStore(this).buildCollection();
+        if (collectionId != null && (LocalPhotoStore.COLLECTION_ID.equals(collectionId)
+                || collectionId.startsWith(LocalPhotoStore.ALBUM_PREFIX))) {
+            ArtCollection local = new LocalPhotoStore(this).buildCollectionById(collectionId);
             if (local != null) items = local.items;
         }
         if (items == null) {

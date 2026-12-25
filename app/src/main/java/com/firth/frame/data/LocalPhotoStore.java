@@ -9,9 +9,16 @@ import android.media.ExifInterface;
 import com.firth.frame.model.ArtCollection;
 import com.firth.frame.model.ArtItem;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -20,21 +27,25 @@ import java.util.Locale;
 
 /**
  * Stores phone-uploaded family photos locally on the TV (app internal storage),
- * resizing and applying EXIF rotation on ingest so photos stay crisp and memory-safe.
+ * resizing and applying EXIF rotation on ingest, plus lightweight albums.json metadata.
  */
 public final class LocalPhotoStore {
 
     public static final String COLLECTION_ID = "family_local";
+    public static final String ALBUM_PREFIX = "family_album_";
     private static final int MAX_DIM_W = 1920;
     private static final int MAX_DIM_H = 1080;
     private static final int JPEG_QUALITY = 85;
     private static final int MAX_PHOTOS = 200;
+    private static final int MAX_ALBUMS = 30;
+    private static final int MAX_ALBUM_NAME_LEN = 32;
+
+    private final File photosDir;
+    private final File albumsFile;
 
     public static int getMaxPhotos() {
         return MAX_PHOTOS;
     }
-
-    private final File photosDir;
 
     public LocalPhotoStore(Context context) {
         this.photosDir = new File(context.getApplicationContext().getFilesDir(), "family_photos");
@@ -42,9 +53,14 @@ public final class LocalPhotoStore {
             //noinspection ResultOfMethodCallIgnored
             photosDir.mkdirs();
         }
+        this.albumsFile = new File(photosDir, "albums.json");
     }
 
     public synchronized File saveUploadedImage(InputStream in) throws Exception {
+        return saveUploadedImage(in, null);
+    }
+
+    public synchronized File saveUploadedImage(InputStream in, String albumId) throws Exception {
         File rawTmp = new File(photosDir, "upload_" + System.nanoTime() + ".tmp");
         try {
             try (FileOutputStream out = new FileOutputStream(rawTmp)) {
@@ -98,6 +114,10 @@ public final class LocalPhotoStore {
                 rotated.recycle();
             }
             decoded.recycle();
+
+            if (albumId != null && !albumId.isEmpty()) {
+                addPhotoToAlbumInternal(albumId, target.getName());
+            }
             enforceLimit();
             return target;
         } finally {
@@ -134,9 +154,11 @@ public final class LocalPhotoStore {
         return f.exists() && f.isFile() ? f : null;
     }
 
-    public boolean deletePhoto(String name) {
+    public synchronized boolean deletePhoto(String name) {
         File f = getPhotoFile(name);
-        return f != null && f.delete();
+        if (f == null || !f.delete()) return false;
+        removePhotoFromAllAlbums(name);
+        return true;
     }
 
     public synchronized boolean rotatePhoto90(String name) {
@@ -161,12 +183,240 @@ public final class LocalPhotoStore {
         }
     }
 
+    // --- Album Management (albums.json) ---
+
+    public synchronized String getAlbumsJson() {
+        try {
+            JSONArray albums = readAlbumsArray();
+            // Filter out stale filenames that no longer exist on disk
+            JSONArray clean = new JSONArray();
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a == null) continue;
+                JSONArray photos = a.optJSONArray("photos");
+                JSONArray validPhotos = new JSONArray();
+                if (photos != null) {
+                    for (int j = 0; j < photos.length(); j++) {
+                        String fn = photos.optString(j, "");
+                        if (getPhotoFile(fn) != null) {
+                            validPhotos.put(fn);
+                        }
+                    }
+                }
+                JSONObject out = new JSONObject();
+                out.put("id", a.optString("id"));
+                out.put("name", a.optString("name"));
+                out.put("photos", validPhotos);
+                clean.put(out);
+            }
+            return new JSONObject().put("albums", clean).toString();
+        } catch (Exception e) {
+            return "{\"albums\":[]}";
+        }
+    }
+
+    public synchronized String createAlbum(String rawName) {
+        String name = sanitizeAlbumName(rawName);
+        if (name.isEmpty()) return null;
+        try {
+            JSONArray albums = readAlbumsArray();
+            if (albums.length() >= MAX_ALBUMS) return null;
+            String id = "a" + System.currentTimeMillis();
+            JSONObject obj = new JSONObject();
+            obj.put("id", id);
+            obj.put("name", name);
+            obj.put("photos", new JSONArray());
+            albums.put(obj);
+            writeAlbumsArray(albums);
+            return id;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public synchronized boolean renameAlbum(String albumId, String rawName) {
+        String name = sanitizeAlbumName(rawName);
+        if (!isValidAlbumId(albumId) || name.isEmpty()) return false;
+        try {
+            JSONArray albums = readAlbumsArray();
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a != null && albumId.equals(a.optString("id"))) {
+                    a.put("name", name);
+                    writeAlbumsArray(albums);
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    public synchronized boolean deleteAlbum(String albumId) {
+        if (!isValidAlbumId(albumId)) return false;
+        try {
+            JSONArray albums = readAlbumsArray();
+            JSONArray next = new JSONArray();
+            boolean removed = false;
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a != null && albumId.equals(a.optString("id"))) {
+                    removed = true;
+                } else if (a != null) {
+                    next.put(a);
+                }
+            }
+            if (removed) writeAlbumsArray(next);
+            return removed;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public synchronized boolean addPhotoToAlbum(String albumId, String filename) {
+        return addPhotoToAlbumInternal(albumId, filename);
+    }
+
+    private boolean addPhotoToAlbumInternal(String albumId, String filename) {
+        if (!isValidAlbumId(albumId) || getPhotoFile(filename) == null) return false;
+        try {
+            JSONArray albums = readAlbumsArray();
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a != null && albumId.equals(a.optString("id"))) {
+                    JSONArray photos = a.optJSONArray("photos");
+                    if (photos == null) {
+                        photos = new JSONArray();
+                        a.put("photos", photos);
+                    }
+                    for (int j = 0; j < photos.length(); j++) {
+                        if (filename.equals(photos.optString(j))) {
+                            return true; // already present
+                        }
+                    }
+                    photos.put(filename);
+                    writeAlbumsArray(albums);
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    public synchronized boolean removePhotoFromAlbum(String albumId, String filename) {
+        if (!isValidAlbumId(albumId) || filename == null) return false;
+        try {
+            JSONArray albums = readAlbumsArray();
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a != null && albumId.equals(a.optString("id"))) {
+                    JSONArray photos = a.optJSONArray("photos");
+                    if (photos == null) return false;
+                    JSONArray next = new JSONArray();
+                    boolean removed = false;
+                    for (int j = 0; j < photos.length(); j++) {
+                        String fn = photos.optString(j, "");
+                        if (filename.equals(fn)) {
+                            removed = true;
+                        } else if (!fn.isEmpty()) {
+                            next.put(fn);
+                        }
+                    }
+                    if (removed) {
+                        a.put("photos", next);
+                        writeAlbumsArray(albums);
+                    }
+                    return removed;
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void removePhotoFromAllAlbums(String filename) {
+        try {
+            JSONArray albums = readAlbumsArray();
+            boolean changed = false;
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a == null) continue;
+                JSONArray photos = a.optJSONArray("photos");
+                if (photos == null) continue;
+                JSONArray next = new JSONArray();
+                for (int j = 0; j < photos.length(); j++) {
+                    String fn = photos.optString(j, "");
+                    if (filename.equals(fn)) {
+                        changed = true;
+                    } else if (!fn.isEmpty()) {
+                        next.put(fn);
+                    }
+                }
+                a.put("photos", next);
+            }
+            if (changed) writeAlbumsArray(albums);
+        } catch (Exception ignored) {}
+    }
+
+    public synchronized List<ArtCollection> buildCollections() {
+        List<ArtCollection> result = new ArrayList<>();
+        ArtCollection all = buildCollection();
+        if (all != null) {
+            result.add(all);
+        }
+        try {
+            JSONArray albums = readAlbumsArray();
+            for (int i = 0; i < albums.length(); i++) {
+                JSONObject a = albums.optJSONObject(i);
+                if (a == null) continue;
+                String id = a.optString("id", "");
+                String name = a.optString("name", "Album");
+                JSONArray photos = a.optJSONArray("photos");
+                if (photos == null || photos.length() == 0) continue;
+                List<ArtItem> items = new ArrayList<>();
+                for (int j = 0; j < photos.length(); j++) {
+                    File f = getPhotoFile(photos.optString(j, ""));
+                    if (f != null) {
+                        items.add(new ArtItem(
+                                "local_" + f.getName(),
+                                "Family Photo",
+                                "",
+                                "file://" + f.getAbsolutePath(),
+                                0xFF232220
+                        ));
+                    }
+                }
+                if (!items.isEmpty()) {
+                    result.add(new ArtCollection(
+                            ALBUM_PREFIX + id,
+                            name,
+                            "Family Album",
+                            "Album",
+                            items.get(0).imageUrl,
+                            true,
+                            items
+                    ));
+                }
+            }
+        } catch (Exception ignored) {}
+        return result;
+    }
+
+    public synchronized ArtCollection buildCollectionById(String collectionId) {
+        if (COLLECTION_ID.equals(collectionId)) {
+            return buildCollection();
+        }
+        if (collectionId != null && collectionId.startsWith(ALBUM_PREFIX)) {
+            for (ArtCollection col : buildCollections()) {
+                if (collectionId.equals(col.id)) return col;
+            }
+        }
+        return null;
+    }
+
     public ArtCollection buildCollection() {
         List<File> files = listPhotoFiles();
         if (files.isEmpty()) return null;
         List<ArtItem> items = new ArrayList<>(files.size());
-        for (int i = 0; i < files.size(); i++) {
-            File f = files.get(i);
+        for (File f : files) {
             items.add(new ArtItem(
                     "local_" + f.getName(),
                     "Family Photo",
@@ -178,7 +428,7 @@ public final class LocalPhotoStore {
         return new ArtCollection(
                 COLLECTION_ID,
                 "Family Photos",
-                "Uploaded from phones",
+                "All uploaded photos",
                 "Local",
                 items.get(0).imageUrl,
                 true,
@@ -186,11 +436,56 @@ public final class LocalPhotoStore {
         );
     }
 
+    private JSONArray readAlbumsArray() {
+        if (!albumsFile.exists()) return new JSONArray();
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(new FileInputStream(albumsFile), StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+            JSONObject obj = new JSONObject(sb.toString());
+            JSONArray arr = obj.optJSONArray("albums");
+            return arr != null ? arr : new JSONArray();
+        } catch (Exception ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private void writeAlbumsArray(JSONArray albums) throws Exception {
+        JSONObject root = new JSONObject().put("albums", albums);
+        File tmp = new File(photosDir, "albums.json.tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        if (albumsFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            albumsFile.delete();
+        }
+        //noinspection ResultOfMethodCallIgnored
+        tmp.renameTo(albumsFile);
+    }
+
+    private static String sanitizeAlbumName(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.replaceAll("[\\r\\n\"<>]", "").trim();
+        if (cleaned.length() > MAX_ALBUM_NAME_LEN) {
+            cleaned = cleaned.substring(0, MAX_ALBUM_NAME_LEN).trim();
+        }
+        return cleaned;
+    }
+
+    private static boolean isValidAlbumId(String id) {
+        return id != null && id.matches("[a-zA-Z0-9_]+");
+    }
+
     private void enforceLimit() {
         List<File> files = listPhotoFiles();
         for (int i = MAX_PHOTOS; i < files.size(); i++) {
-            //noinspection ResultOfMethodCallIgnored
-            files.get(i).delete();
+            File old = files.get(i);
+            String name = old.getName();
+            if (old.delete()) {
+                removePhotoFromAllAlbums(name);
+            }
         }
     }
 

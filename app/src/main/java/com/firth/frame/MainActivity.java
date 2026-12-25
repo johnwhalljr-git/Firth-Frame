@@ -334,10 +334,7 @@ public final class MainActivity extends Activity {
 
     private List<ArtCollection> buildDisplayCollections(RemoteConfig config) {
         List<ArtCollection> list = new ArrayList<>();
-        ArtCollection local = new LocalPhotoStore(this).buildCollection();
-        if (local != null) {
-            list.add(local);
-        }
+        list.addAll(new LocalPhotoStore(this).buildCollections());
         if (config != null && config.collections != null) {
             list.addAll(config.collections);
         }

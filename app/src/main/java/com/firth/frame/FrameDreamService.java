@@ -79,8 +79,9 @@ public final class FrameDreamService extends DreamService {
 
     private List<ArtItem> resolveActiveItems(RemoteConfig config) {
         String id = prefs.getSelectedCollectionId();
-        if (LocalPhotoStore.COLLECTION_ID.equals(id)) {
-            ArtCollection local = new LocalPhotoStore(this).buildCollection();
+        if (id != null && (LocalPhotoStore.COLLECTION_ID.equals(id)
+                || id.startsWith(LocalPhotoStore.ALBUM_PREFIX))) {
+            ArtCollection local = new LocalPhotoStore(this).buildCollectionById(id);
             if (local != null && !local.items.isEmpty()) return local.items;
         }
         return BuiltinCatalog.resolveItems(config, id);
