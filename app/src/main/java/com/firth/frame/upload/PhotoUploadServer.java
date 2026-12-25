@@ -265,10 +265,10 @@ public final class PhotoUploadServer {
                 + "d.innerHTML=`<img src='/photo/${n}' loading='lazy'><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
                 + "async function del(n){await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
-                + "const st=document.getElementById('status');let ok=0;let fail=0;for(let i=0;i<files.length;i++){"
+                + "const st=document.getElementById('status');let ok=0;let fail=0;let lastErr='';for(let i=0;i<files.length;i++){"
                 + "st.textContent=`Sending ${i+1} of ${files.length}...`;"
-                + "try{const res=await fetch('/upload',{method:'POST',body:files[i]});if(res.ok)ok++;else fail++;}catch{fail++;}}"
-                + "st.textContent=fail?`Added ${ok} photo(s). ${fail} could not be uploaded.`:`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
+                + "try{const res=await fetch('/upload',{method:'POST',body:files[i]});if(res.ok)ok++;else{fail++;try{const j=await res.json();if(j.error)lastErr=j.error;}catch{}}}catch{fail++;lastErr='Connection dropped';}}"
+                + "st.textContent=fail?`Added ${ok} photo(s). ${fail} failed${lastErr?' ('+lastErr+')':''}.`:`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
                 + "load();</script></body></html>";
     }
 }

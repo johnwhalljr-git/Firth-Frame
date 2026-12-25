@@ -47,11 +47,11 @@ public final class LocalPhotoStore {
                 byte[] buf = new byte[16384];
                 int len;
                 long total = 0;
-                long maxBytes = 25L * 1024L * 1024L;
+                long maxBytes = 100L * 1024L * 1024L;
                 while ((len = in.read(buf)) != -1) {
                     total += len;
                     if (total > maxBytes) {
-                        throw new IllegalStateException("File too large (max 25 MB).");
+                        throw new IllegalStateException("File too large (max 100 MB).");
                     }
                     out.write(buf, 0, len);
                 }
@@ -65,7 +65,9 @@ public final class LocalPhotoStore {
             }
 
             int sample = 1;
-            while ((bounds.outWidth / sample) > MAX_DIM_W || (bounds.outHeight / sample) > MAX_DIM_H) {
+            // Allow ~2040x1530 (e.g. 200 MP at sample=8 -> ~6 MB RGB_565) for crisp 65" quality
+            while ((bounds.outWidth / sample) > (MAX_DIM_W * 1.2)
+                    || (bounds.outHeight / sample) > (MAX_DIM_H * 1.5)) {
                 sample *= 2;
             }
             BitmapFactory.Options opts = new BitmapFactory.Options();
