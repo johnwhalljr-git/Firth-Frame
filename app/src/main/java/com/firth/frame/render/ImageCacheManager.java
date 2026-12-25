@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.LruCache;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,6 +36,7 @@ public final class ImageCacheManager {
     private static volatile ImageCacheManager instance;
 
     private final File cacheDir;
+    private final LruCache<String, Bitmap> memoryCache;
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -55,6 +57,17 @@ public final class ImageCacheManager {
             //noinspection ResultOfMethodCallIgnored
             cacheDir.mkdirs();
         }
+        // 16 MB in-memory LRU cache for instant thumbnail & recent-art display
+        this.memoryCache = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return value.getByteCount();
+            }
+        };
+    }
+
+    public void trimMemory() {
+        memoryCache.evictAll();
     }
 
     public void loadBitmap(String imageUrl, BitmapCallback callback) {
@@ -66,8 +79,17 @@ public final class ImageCacheManager {
             mainHandler.post(() -> callback.onResult(null));
             return;
         }
+        final String memKey = imageUrl + "@" + maxWidth + "x" + maxHeight;
+        Bitmap cached = memoryCache.get(memKey);
+        if (cached != null && !cached.isRecycled()) {
+            mainHandler.post(() -> callback.onResult(cached));
+            return;
+        }
         executor.execute(() -> {
             Bitmap bmp = fetchAndDecode(imageUrl, maxWidth, maxHeight);
+            if (bmp != null) {
+                memoryCache.put(memKey, bmp);
+            }
             mainHandler.post(() -> callback.onResult(bmp));
         });
     }

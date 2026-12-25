@@ -99,6 +99,14 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_MODERATE && imageCache != null) {
+            imageCache.trimMemory();
+        }
+    }
+
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.bg_gallery));
@@ -309,6 +317,7 @@ public final class MainActivity extends Activity {
         card.setClickable(true);
         card.setBackgroundResource(R.drawable.card_bg);
         card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        attachFocusScale(card);
         card.setOnClickListener(onClick);
 
         TextView labelTv = new TextView(this);
@@ -457,6 +466,13 @@ public final class MainActivity extends Activity {
         return (sec / 60) + " min";
     }
 
+    private static void attachFocusScale(View view) {
+        view.setOnFocusChangeListener((v, hasFocus) -> {
+            float target = hasFocus ? 1.04f : 1.0f;
+            v.animate().scaleX(target).scaleY(target).setDuration(140).start();
+        });
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -480,6 +496,7 @@ public final class MainActivity extends Activity {
             card.setClickable(true);
             card.setBackgroundResource(R.drawable.card_bg);
             card.setPadding(dp(12), dp(12), dp(12), dp(12));
+            attachFocusScale(card);
             RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dp(260), dp(230));
             lp.setMarginEnd(dp(16));
             card.setLayoutParams(lp);

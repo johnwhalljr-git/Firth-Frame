@@ -43,10 +43,22 @@
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Oak_Alley_Plantation_House%2C_Louisiana%2C_18_January_2026.jpg/1920px-Oak_Alley_Plantation_House%2C_Louisiana%2C_18_January_2026.jpg"
         },
         {
-          "id": "oak_alley_4",
-          "title": "Oak Alley Avenue",
-          "subtitle": "Vacherie, Louisiana",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Oak_Alley_Plantation_House_December_27%2C_2016.jpg/1920px-Oak_Alley_Plantation_House_December_27%2C_2016.jpg"
+          "id": "wormsloe_1",
+          "title": "Wormsloe Avenue of Oaks",
+          "subtitle": "Savannah, Georgia",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Wormsloe_1_%28Unsplash%29.jpg/1920px-Wormsloe_1_%28Unsplash%29.jpg"
+        },
+        {
+          "id": "wormsloe_2",
+          "title": "Wormsloe Oak Path",
+          "subtitle": "Savannah, Georgia",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Wormsloe_Oak_Path.jpg/1920px-Wormsloe_Oak_Path.jpg"
+        },
+        {
+          "id": "avenue_of_oaks",
+          "title": "Avenue of the Oaks",
+          "subtitle": "Boone Hall, South Carolina",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Avenue_of_the_Oaks.jpg/1920px-Avenue_of_the_Oaks.jpg"
         },
         {
           "id": "houmas_house",
@@ -67,18 +79,6 @@
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Nottoway_Plantation.JPG/1920px-Nottoway_Plantation.JPG"
         },
         {
-          "id": "nottoway_3",
-          "title": "Nottoway Grounds",
-          "subtitle": "White Castle, Louisiana",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Nottoway_Plantation-014.JPG/1920px-Nottoway_Plantation-014.JPG"
-        },
-        {
-          "id": "nottoway_4",
-          "title": "Nottoway White Ballroom",
-          "subtitle": "White Castle, Louisiana",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Nottoway_Plantation_House_-_White_Ball_Room.jpg/1920px-Nottoway_Plantation_House_-_White_Ball_Room.jpg"
-        },
-        {
           "id": "savannah_oaks",
           "title": "Live Oaks & Spanish Moss",
           "subtitle": "Savannah, Georgia",
@@ -97,16 +97,16 @@
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Oak_and_Spanish_Moss_in_Louisiana_%283654955327%29.jpg/1920px-Oak_and_Spanish_Moss_in_Louisiana_%283654955327%29.jpg"
         },
         {
-          "id": "oak_moss_3",
-          "title": "Live Oak Along Henderson Levee",
-          "subtitle": "St. Martin Parish, Louisiana",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/2016-03-22_17_22_03_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg/1920px-2016-03-22_17_22_03_Southern_Live_Oak_draped_with_Spanish_Moss_along_Henderson_Levee_Road_in_Saint_Martin_Parish%2C_Louisiana.jpg"
-        },
-        {
           "id": "oak_moss_4",
           "title": "Moss-Draped Live Oak",
           "subtitle": "Southern Lowcountry",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Live_oak_and_spanish_moss.jpg/1920px-Live_oak_and_spanish_moss.jpg"
+        },
+        {
+          "id": "inness_heron",
+          "title": "The Home of the Heron",
+          "subtitle": "George Inness",
+          "imageUrl": "https://www.artic.edu/iiif/2/0f2d999d-0173-2935-a6d0-0175bb97b2a9/full/1686,/0/default.jpg"
         },
         {
           "id": "heade_magnolias_1",
@@ -149,7 +149,7 @@
     {
       "id": "coastal_art",
       "title": "Coastal Art",
-      "description": "Gulf Coast beaches, dunes & serene seascapes",
+      "description": "Gulf Coast beaches, dunes & fine coastal art",
       "enabled": true,
       "items": [
         {
@@ -157,18 +157,6 @@
           "title": "Pensacola Beach Sunset",
           "subtitle": "Florida Gulf Coast",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Pensacola_Beach_Sunset.jpg/1920px-Pensacola_Beach_Sunset.jpg"
-        },
-        {
-          "id": "pensacola_pier",
-          "title": "Gulf Pier at Pensacola Beach",
-          "subtitle": "Florida Gulf Coast",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/The_beach_at_Gulf_Pier_in_Pensacola_Beach%2C_Florida.jpg/1920px-The_beach_at_Gulf_Pier_in_Pensacola_Beach%2C_Florida.jpg"
-        },
-        {
-          "id": "pensacola_shore",
-          "title": "Pensacola Beach Shoreline",
-          "subtitle": "Florida Gulf Coast",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Pensacola_Beach_in_Florida.jpg/1920px-Pensacola_Beach_in_Florida.jpg"
         },
         {
           "id": "destin_sunset",
@@ -181,12 +169,6 @@
           "title": "Setting Sun in Destin",
           "subtitle": "Emerald Coast, Florida",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Leading_Lines_-_to_the_setting_sun_in_Destin_Florida.jpg/1920px-Leading_Lines_-_to_the_setting_sun_in_Destin_Florida.jpg"
-        },
-        {
-          "id": "destin_emerald",
-          "title": "Emerald Coast Horizon",
-          "subtitle": "Destin, Florida",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Beach_in_Destin%2C_Florida.jpg/1920px-Beach_in_Destin%2C_Florida.jpg"
         },
         {
           "id": "gulf_islands_1",
@@ -225,28 +207,10 @@
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Sanibel_Island_Light%2C_September_2014.jpg/1920px-Sanibel_Island_Light%2C_September_2014.jpg"
         },
         {
-          "id": "apalachicola_bay",
-          "title": "Apalachicola Bay",
-          "subtitle": "Big Bend Gulf Coast, Florida",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Big_Bend_Scenic_Byway_-_Apalachicola_Bay_-_NARA_-_7717283.jpg/1920px-Big_Bend_Scenic_Byway_-_Apalachicola_Bay_-_NARA_-_7717283.jpg"
-        },
-        {
           "id": "padre_dunes",
           "title": "Padre Island Sand Dunes",
           "subtitle": "Texas Gulf Coast",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Padre_Island_National_Seashore_-_sand_dunes3.jpg/1920px-Padre_Island_National_Seashore_-_sand_dunes3.jpg"
-        },
-        {
-          "id": "padre_bay",
-          "title": "South Padre Island Bay",
-          "subtitle": "Texas Gulf Coast",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/South_Padre_Island_Bay.jpg/1920px-South_Padre_Island_Bay.jpg"
-        },
-        {
-          "id": "padre_panorama",
-          "title": "South Padre Island Panorama",
-          "subtitle": "Texas Gulf Coast",
-          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/South_Padre_Island_beach_panorama.jpg/1920px-South_Padre_Island_beach_panorama.jpg"
         },
         {
           "id": "green_heron_gulf",
@@ -267,6 +231,42 @@
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Winslow_Homer_-_Sunlight_on_the_Coast_-_Google_Art_Project.jpg/1920px-Winslow_Homer_-_Sunlight_on_the_Coast_-_Google_Art_Project.jpg"
         },
         {
+          "id": "homer_herring",
+          "title": "The Herring Net",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://www.artic.edu/iiif/2/5dca7347-c6dc-24dd-d073-d705b9cdc575/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "homer_water_fan",
+          "title": "The Water Fan",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://www.artic.edu/iiif/2/1de73bb7-52d6-e099-f4e1-763e201e78fa/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "homer_stowing_sail",
+          "title": "Stowing Sail",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://www.artic.edu/iiif/2/7daaf950-882c-d8cb-4bc3-b8b5aa77b988/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "homer_gulf_stream",
+          "title": "The Gulf Stream",
+          "subtitle": "Winslow Homer",
+          "imageUrl": "https://www.artic.edu/iiif/2/4a076002-dffe-54e9-5256-0691c3a65c3b/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "bricher_reeds",
+          "title": "Reflected Reeds",
+          "subtitle": "Alfred Thompson Bricher",
+          "imageUrl": "https://www.artic.edu/iiif/2/fba36313-17e3-5670-f90d-5782cd7735b1/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "inness_marine",
+          "title": "A Marine",
+          "subtitle": "George Inness",
+          "imageUrl": "https://www.artic.edu/iiif/2/3d2d0842-312e-8d48-708b-d6adde0777bf/full/1686,/0/default.jpg"
+        },
+        {
           "id": "heade_marsh_sunset",
           "title": "Sunset over the Marsh",
           "subtitle": "Martin Johnson Heade",
@@ -277,7 +277,7 @@
     {
       "id": "classics",
       "title": "Classic Paintings",
-      "description": "Timeless museum favorites",
+      "description": "Timeless museum masterpieces",
       "enabled": true,
       "items": [
         {
@@ -297,6 +297,36 @@
           "title": "The Great Wave off Kanagawa",
           "subtitle": "Katsushika Hokusai",
           "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/1920px-Tsunami_by_hokusai_19th_century.jpg"
+        },
+        {
+          "id": "monet_pourville",
+          "title": "Cliff Walk at Pourville",
+          "subtitle": "Claude Monet",
+          "imageUrl": "https://www.artic.edu/iiif/2/b0effb1c-ff23-bbaa-f809-9fd94e31c1a0/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "monet_sainte_adresse",
+          "title": "The Beach at Sainte-Adresse",
+          "subtitle": "Claude Monet",
+          "imageUrl": "https://www.artic.edu/iiif/2/95be2572-b53d-8e7b-abc9-10eb48d4fa5d/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "monet_bordighera",
+          "title": "Bordighera",
+          "subtitle": "Claude Monet",
+          "imageUrl": "https://www.artic.edu/iiif/2/4d1b3ad0-14db-0d21-ad9f-17abb8bdfbb5/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "monet_wheat_summer",
+          "title": "Stacks of Wheat (End of Summer)",
+          "subtitle": "Claude Monet",
+          "imageUrl": "https://www.artic.edu/iiif/2/a38e2828-ec6f-ece1-a30f-70243449197b/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "monet_bennecourt",
+          "title": "On the Bank of the Seine, Bennecourt",
+          "subtitle": "Claude Monet",
+          "imageUrl": "https://www.artic.edu/iiif/2/66f95ea3-a11a-1cf4-6599-d0a49bb25744/full/1686,/0/default.jpg"
         }
       ]
     },
@@ -306,6 +336,42 @@
       "description": "Peaceful nature & vistas",
       "enabled": true,
       "items": [
+        {
+          "id": "church_cotopaxi",
+          "title": "View of Cotopaxi",
+          "subtitle": "Frederic Edwin Church",
+          "imageUrl": "https://www.artic.edu/iiif/2/33fc29fc-097b-576b-c9e6-c3352d9d3f15/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "inness_catskills",
+          "title": "Catskill Mountains",
+          "subtitle": "George Inness",
+          "imageUrl": "https://www.artic.edu/iiif/2/842d212c-c755-f372-d73f-7d0581051c46/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "inness_old_mill",
+          "title": "The Old Mill",
+          "subtitle": "George Inness",
+          "imageUrl": "https://www.artic.edu/iiif/2/9c2e39ad-fc3f-356e-cd98-db0038cfe8da/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "inness_shower",
+          "title": "After a Summer Shower",
+          "subtitle": "George Inness",
+          "imageUrl": "https://www.artic.edu/iiif/2/a9546ba5-6191-4e04-e209-d22a10e7d0d7/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "sisley_marly",
+          "title": "Watering Place at Marly",
+          "subtitle": "Alfred Sisley",
+          "imageUrl": "https://www.artic.edu/iiif/2/ed7aa098-e5c9-04dd-b09c-3416d1c56854/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "sisley_turn",
+          "title": "A Turn in the Road",
+          "subtitle": "Alfred Sisley",
+          "imageUrl": "https://www.artic.edu/iiif/2/0f076222-52b2-9bb4-4409-72fdf485d895/full/1686,/0/default.jpg"
+        },
         {
           "id": "newbury_marshes",
           "title": "Sunlight and Shadow: The Newbury Marshes",
@@ -322,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 3,
-    "latestVersionName": "1.0.2",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.2.apk",
-    "sha256": "2c7cfc402a2b8d3422ff2593335dda8a867a4e3e431ff5b86ebcbd97f4584a20",
+    "latestVersionCode": 4,
+    "latestVersionName": "1.0.3",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.3.apk",
+    "sha256": "23e89f8fe6cf1326a3fecc427a16e2497a606793d270bb17a8073f35175ba297",
     "forceUpdate": true,
-    "releaseNotes": "Smoother 1.2s fades, double-click to start, Shuffle option, and lower TV memory use."
+    "releaseNotes": "Museum bevel frame, 16 MB memory cache, auto-skip on network hiccups, and curated fine art."
   }
 }

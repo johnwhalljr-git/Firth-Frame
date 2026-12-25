@@ -3,8 +3,11 @@ package com.firth.frame.update;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
@@ -116,6 +119,21 @@ public final class UpdateManager {
     }
 
     public void launchInstaller(Context activityContext, File apkFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activityContext.getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(
+                    activityContext,
+                    "Please allow Firth Frame to install updates, then press Back.",
+                    Toast.LENGTH_LONG
+            ).show();
+            Intent permIntent = new Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + BuildConfig.APPLICATION_ID)
+            );
+            permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activityContext.startActivity(permIntent);
+            return;
+        }
         Uri uri = FileProvider.getUriForFile(
                 activityContext,
                 BuildConfig.APPLICATION_ID + ".fileprovider",

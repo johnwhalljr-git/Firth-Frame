@@ -8,6 +8,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
@@ -37,6 +38,7 @@ public final class ArtStageView extends FrameLayout {
 
     private final FrameLayout frameContainer;
     private final FrameLayout matteBox;
+    private final FrameLayout artBevelBox;
     private final ImageView layerA;
     private final ImageView layerB;
     private final LinearLayout captionBox;
@@ -56,6 +58,7 @@ public final class ArtStageView extends FrameLayout {
     private boolean showCaptions = true;
     private boolean shuffleEnabled = true;
     private boolean running = false;
+    private int consecutiveLoadFailures = 0;
 
     private ObjectAnimator activeFadeAnim;
     private AnimatorSet activeMotionAnim;
@@ -81,17 +84,23 @@ public final class ArtStageView extends FrameLayout {
         matteBox = new FrameLayout(context);
         frameContainer.addView(matteBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
+        artBevelBox = new FrameLayout(context);
+        matteBox.addView(artBevelBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
         layerA = createArtImageView(context);
         layerB = createArtImageView(context);
         layerB.setAlpha(0f);
-        matteBox.addView(layerA, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        matteBox.addView(layerB, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        artBevelBox.addView(layerA, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        artBevelBox.addView(layerB, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // Subtle artwork caption at bottom-left
+        // Subtle rounded gallery caption pill at bottom-left
         captionBox = new LinearLayout(context);
         captionBox.setOrientation(LinearLayout.VERTICAL);
-        captionBox.setPadding(dp(20), dp(12), dp(20), dp(12));
-        captionBox.setBackgroundColor(Color.argb(115, 16, 16, 15));
+        captionBox.setPadding(dp(18), dp(10), dp(18), dp(10));
+        GradientDrawable capBg = new GradientDrawable();
+        capBg.setColor(Color.argb(145, 16, 16, 15));
+        capBg.setCornerRadius(dp(10));
+        captionBox.setBackground(capBg);
 
         captionTitle = new TextView(context);
         captionTitle.setTextColor(Color.parseColor("#F5F2EB"));
@@ -214,11 +223,16 @@ public final class ArtStageView extends FrameLayout {
             matteBox.setBackgroundColor(Color.parseColor("#EFECE4"));
             int matPad = dp(28);
             matteBox.setPadding(matPad, matPad, matPad, matPad);
+            artBevelBox.setBackgroundColor(Color.parseColor("#BDB6A8"));
+            int bevel = dp(2);
+            artBevelBox.setPadding(bevel, bevel, bevel, bevel);
         } else {
             frameContainer.setBackgroundColor(Color.BLACK);
             frameContainer.setPadding(0, 0, 0, 0);
             matteBox.setBackgroundColor(Color.BLACK);
             matteBox.setPadding(0, 0, 0, 0);
+            artBevelBox.setBackgroundColor(Color.BLACK);
+            artBevelBox.setPadding(0, 0, 0, 0);
         }
 
         if (FramePrefs.CLOCK_OFF.equals(clockMode)) {
@@ -255,6 +269,12 @@ public final class ArtStageView extends FrameLayout {
                 ImageCacheManager.FULL_MAX_HEIGHT,
                 bitmap -> {
                     if (!running || currentIndex != expectedIndex) return;
+                    if (bitmap == null && items.size() > 1 && consecutiveLoadFailures < items.size()) {
+                        consecutiveLoadFailures++;
+                        handler.postDelayed(this::nextArtwork, 800L);
+                        return;
+                    }
+                    consecutiveLoadFailures = 0;
                     crossfadeTo(bitmap, item.fallbackColor);
                 });
     }
