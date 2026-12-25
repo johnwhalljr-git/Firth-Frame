@@ -97,7 +97,11 @@ public final class ImageCacheManager {
     }
 
     public void prefetch(String imageUrl) {
-        if (imageUrl == null || imageUrl.isEmpty() || imageUrl.startsWith("asset://")) return;
+        if (imageUrl == null || imageUrl.isEmpty()
+                || imageUrl.startsWith("asset://")
+                || imageUrl.startsWith("file://")) {
+            return;
+        }
         executor.execute(() -> {
             File target = cacheFileFor(imageUrl);
             if (!target.exists()) {
@@ -110,6 +114,10 @@ public final class ImageCacheManager {
     private Bitmap fetchAndDecode(String imageUrl, int maxWidth, int maxHeight) {
         if (imageUrl.startsWith("asset://")) {
             return decodeAsset(imageUrl.substring("asset://".length()), maxWidth, maxHeight);
+        }
+        if (imageUrl.startsWith("file://")) {
+            File localFile = new File(imageUrl.substring("file://".length()));
+            return localFile.exists() ? decodeSampled(localFile, maxWidth, maxHeight) : null;
         }
         File target = cacheFileFor(imageUrl);
         if (!target.exists() || target.length() == 0) {

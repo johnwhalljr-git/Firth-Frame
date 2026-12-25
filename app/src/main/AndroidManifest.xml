@@ -38,6 +38,12 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.FirthFrame.Fullscreen" />
 
+        <activity
+            android:name=".UploadActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.FirthFrame" />
+
         <service
             android:name=".FrameDreamService"
             android:exported="true"

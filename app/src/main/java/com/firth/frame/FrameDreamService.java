@@ -5,6 +5,8 @@ import android.service.dreams.DreamService;
 import com.firth.frame.data.BuiltinCatalog;
 import com.firth.frame.data.CatalogRepository;
 import com.firth.frame.data.FramePrefs;
+import com.firth.frame.data.LocalPhotoStore;
+import com.firth.frame.model.ArtCollection;
 import com.firth.frame.model.ArtItem;
 import com.firth.frame.model.RemoteConfig;
 import com.firth.frame.render.ArtStageView;
@@ -47,7 +49,7 @@ public final class FrameDreamService extends DreamService {
         if (repository != null) {
             repository.refreshAsync((config, fromNetwork) -> {
                 if (!fromNetwork || stageView == null) return;
-                List<ArtItem> items = BuiltinCatalog.resolveItems(config, prefs.getSelectedCollectionId());
+                List<ArtItem> items = resolveActiveItems(config);
                 if (!stageView.matchesConfiguration(
                         items,
                         prefs.getFrameStyle(),
@@ -75,8 +77,17 @@ public final class FrameDreamService extends DreamService {
         super.onDreamingStopped();
     }
 
+    private List<ArtItem> resolveActiveItems(RemoteConfig config) {
+        String id = prefs.getSelectedCollectionId();
+        if (LocalPhotoStore.COLLECTION_ID.equals(id)) {
+            ArtCollection local = new LocalPhotoStore(this).buildCollection();
+            if (local != null && !local.items.isEmpty()) return local.items;
+        }
+        return BuiltinCatalog.resolveItems(config, id);
+    }
+
     private void applyConfig(RemoteConfig config) {
-        List<ArtItem> items = BuiltinCatalog.resolveItems(config, prefs.getSelectedCollectionId());
+        List<ArtItem> items = resolveActiveItems(config);
         stageView.configure(
                 items,
                 prefs.getFrameStyle(),

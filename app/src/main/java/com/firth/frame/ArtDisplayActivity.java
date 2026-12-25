@@ -8,6 +8,8 @@ import android.view.WindowManager;
 import com.firth.frame.data.BuiltinCatalog;
 import com.firth.frame.data.CatalogRepository;
 import com.firth.frame.data.FramePrefs;
+import com.firth.frame.data.LocalPhotoStore;
+import com.firth.frame.model.ArtCollection;
 import com.firth.frame.model.ArtItem;
 import com.firth.frame.model.RemoteConfig;
 import com.firth.frame.render.ArtStageView;
@@ -35,7 +37,14 @@ public final class ArtDisplayActivity extends Activity {
         if (collectionId == null) {
             collectionId = prefs.getSelectedCollectionId();
         }
-        List<ArtItem> items = BuiltinCatalog.resolveItems(config, collectionId);
+        List<ArtItem> items = null;
+        if (LocalPhotoStore.COLLECTION_ID.equals(collectionId)) {
+            ArtCollection local = new LocalPhotoStore(this).buildCollection();
+            if (local != null) items = local.items;
+        }
+        if (items == null) {
+            items = BuiltinCatalog.resolveItems(config, collectionId);
+        }
 
         stageView = new ArtStageView(this);
         stageView.configure(

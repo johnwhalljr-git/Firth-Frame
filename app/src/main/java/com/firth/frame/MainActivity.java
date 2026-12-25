@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.firth.frame.data.CatalogRepository;
 import com.firth.frame.data.FramePrefs;
+import com.firth.frame.data.LocalPhotoStore;
 import com.firth.frame.model.ArtCollection;
 import com.firth.frame.model.RemoteConfig;
 import com.firth.frame.render.ImageCacheManager;
@@ -96,10 +97,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Refresh values in place without rebuilding views or stealing D-pad focus
+        // Refresh values and local Family Photos in place without stealing D-pad focus
         refreshOptionValuesInPlace();
-        if (galleryAdapter != null) {
-            galleryAdapter.updateSelectedIdInPlace(prefs.getSelectedCollectionId());
+        if (currentConfig != null && galleryAdapter != null) {
+            galleryAdapter.setCollections(buildDisplayCollections(currentConfig), prefs.getSelectedCollectionId());
         }
     }
 
@@ -163,14 +164,32 @@ public final class MainActivity extends Activity {
         titleCol.addView(subtitleView);
 
         updateButton = new Button(this);
-        updateButton.setText(R.string.update_available);
+        updateButton.setText("v" + BuildConfig.VERSION_NAME + " • Updates");
         updateButton.setTextColor(getColor(R.color.text_primary));
         updateButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         updateButton.setBackgroundResource(R.drawable.secondary_button_bg);
         updateButton.setPadding(dp(22), dp(12), dp(22), dp(12));
-        updateButton.setVisibility(View.GONE);
         attachFocusScale(updateButton);
-        updateButton.setOnClickListener(v -> triggerManualOrStagedUpdate());
+        updateButton.setOnClickListener(v -> {
+            if (stagedUpdateApk != null && stagedUpdateApk.exists()) {
+                updateManager.launchInstaller(this, stagedUpdateApk);
+            } else if (currentConfig != null && updateManager.isUpdateAvailable(currentConfig.updateInfo)) {
+                triggerManualOrStagedUpdate();
+            } else {
+                Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show();
+                repository.refreshAsync((cfg, fromNetwork) -> {
+                    currentConfig = cfg;
+                    renderConfig(cfg, false);
+                    if (!fromNetwork) {
+                        Toast.makeText(this, "Could not reach GitHub right now.", Toast.LENGTH_SHORT).show();
+                    } else if (updateManager.isUpdateAvailable(cfg.updateInfo)) {
+                        handleAvailableUpdate(cfg.updateInfo);
+                    } else {
+                        Toast.makeText(this, "You have the latest version!", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
         LinearLayout.LayoutParams updLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         updLp.setMarginEnd(dp(16));
@@ -267,7 +286,7 @@ public final class MainActivity extends Activity {
             bannerView.setVisibility(View.GONE);
         }
 
-        galleryAdapter.setCollections(config.collections, prefs.getSelectedCollectionId());
+        galleryAdapter.setCollections(buildDisplayCollections(config), prefs.getSelectedCollectionId());
 
         RemoteConfig.FeatureFlags flags = config.featureFlags != null
                 ? config.featureFlags
@@ -279,10 +298,22 @@ public final class MainActivity extends Activity {
         }
 
         if (updateManager.isUpdateAvailable(config.updateInfo)) {
-            updateButton.setVisibility(View.VISIBLE);
+            updateButton.setText(R.string.update_available);
         } else {
-            updateButton.setVisibility(View.GONE);
+            updateButton.setText("v" + BuildConfig.VERSION_NAME + " • Updates");
         }
+    }
+
+    private List<ArtCollection> buildDisplayCollections(RemoteConfig config) {
+        List<ArtCollection> list = new ArrayList<>();
+        ArtCollection local = new LocalPhotoStore(this).buildCollection();
+        if (local != null) {
+            list.add(local);
+        }
+        if (config != null && config.collections != null) {
+            list.addAll(config.collections);
+        }
+        return list;
     }
 
     private static boolean flagsEqual(RemoteConfig.FeatureFlags a, RemoteConfig.FeatureFlags b) {
@@ -364,20 +395,8 @@ public final class MainActivity extends Activity {
             cards.add(h.card);
         }
         {
-            OptionCardHolder h = createOptionCard("App Version", "v" + BuildConfig.VERSION_NAME + " • Check", v -> {
-                Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show();
-                repository.refreshAsync((cfg, fromNetwork) -> {
-                    currentConfig = cfg;
-                    renderConfig(cfg, false);
-                    if (!fromNetwork) {
-                        Toast.makeText(this, "Could not reach GitHub right now.", Toast.LENGTH_SHORT).show();
-                    } else if (updateManager.isUpdateAvailable(cfg.updateInfo)) {
-                        handleAvailableUpdate(cfg.updateInfo);
-                    } else {
-                        Toast.makeText(this, "You have the latest version!", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            });
+            OptionCardHolder h = createOptionCard("Add Photos", "Scan QR Code", v ->
+                    startActivity(new Intent(this, UploadActivity.class)));
             cards.add(h.card);
         }
 

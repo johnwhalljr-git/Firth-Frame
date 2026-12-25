@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 6,
-    "latestVersionName": "1.0.5",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.5.apk",
-    "sha256": "f21be6088f42f40b7dc68f6b7bd07694983b532fd1091ad797e1eb6c6a028e5c",
+    "latestVersionCode": 7,
+    "latestVersionName": "1.0.6",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.6.apk",
+    "sha256": "bc4634c4b2925bf6da79ae50f2775d2b32a1e03f588d37fe6395f783f9b253a8",
     "forceUpdate": true,
-    "releaseNotes": "Clock, date & weather glass pill tucked inside mat + 3 built-in offline artworks."
+    "releaseNotes": "Scan QR code to upload family photos from any phone on the same Wi-Fi!"
   }
 }
