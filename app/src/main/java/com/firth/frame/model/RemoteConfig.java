@@ -66,7 +66,7 @@ public final class RemoteConfig {
         }
 
         public static DefaultSettings defaults() {
-            return new DefaultSettings(0, "classics", "MATTE", "CORNER", 120, true, true);
+            return new DefaultSettings(0, "classics", "MATTE", "CORNER", 60, true, true);
         }
     }
 

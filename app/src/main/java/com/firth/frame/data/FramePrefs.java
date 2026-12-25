@@ -74,7 +74,7 @@ public final class FramePrefs {
     }
 
     public int getIntervalSec() {
-        return prefs.getInt(KEY_INTERVAL_SEC, 120);
+        return prefs.getInt(KEY_INTERVAL_SEC, 60);
     }
 
     public void setIntervalSec(int sec) {

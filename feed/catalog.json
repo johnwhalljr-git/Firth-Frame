@@ -9,11 +9,11 @@
     "allowCaptions": true
   },
   "defaults": {
-    "configRevision": 1,
+    "configRevision": 2,
     "collectionId": "southern_heritage",
     "frameStyle": "MATTE",
     "clockMode": "CORNER",
-    "intervalSec": 120,
+    "intervalSec": 60,
     "motionEnabled": true,
     "showCaptions": true
   },
