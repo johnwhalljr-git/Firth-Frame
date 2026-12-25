@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 15,
-    "latestVersionName": "1.2.3",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.3.apk",
-    "sha256": "e5e867684fba3590e6c03791a85a306c728e4c6431c1063df4a7224d08ae7488",
+    "latestVersionCode": 16,
+    "latestVersionName": "1.2.4",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.4.apk",
+    "sha256": "27d15df6d277ad3b032df8e02f2c6a6e77824f34dbc39a8ce6eb8b94a87a160b",
     "forceUpdate": true,
-    "releaseNotes": "Clear 'Up to Date / Update Available' status pill + 21 new museum artworks (83 total)."
+    "releaseNotes": "Cinematic Mardi Gras live scenes: radial bokeh, gas lamps, 3D foil confetti & fleur-de-lis beads."
   }
 }
