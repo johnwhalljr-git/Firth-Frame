@@ -181,7 +181,7 @@ public final class MainActivity extends Activity {
         titleCol.addView(subtitleView);
 
         updateButton = new Button(this);
-        updateButton.setText("v" + BuildConfig.VERSION_NAME + " • Updates");
+        updateButton.setText("Up to Date • v" + BuildConfig.VERSION_NAME);
         updateButton.setTextColor(getColor(R.color.text_primary));
         updateButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         updateButton.setBackgroundResource(R.drawable.secondary_button_bg);
@@ -326,9 +326,9 @@ public final class MainActivity extends Activity {
         }
 
         if (updateManager.isUpdateAvailable(config.updateInfo)) {
-            updateButton.setText(R.string.update_available);
+            updateButton.setText("Update Available (v" + config.updateInfo.latestVersionName + ")");
         } else {
-            updateButton.setText("v" + BuildConfig.VERSION_NAME + " • Updates");
+            updateButton.setText("Up to Date • v" + BuildConfig.VERSION_NAME);
         }
     }
 
@@ -563,7 +563,7 @@ public final class MainActivity extends Activity {
                 }
             });
         } else {
-            updateButton.setText(R.string.update_available);
+            updateButton.setText("Update Available (v" + info.latestVersionName + ")");
         }
     }
 

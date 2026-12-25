@@ -143,6 +143,18 @@
           "title": "Bayou Landscape",
           "subtitle": "Joseph Rusling Meeker",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Joseph_Rusling_Meeker_-_Bayou_Landscape.jpg/1920px-Joseph_Rusling_Meeker_-_Bayou_Landscape.jpg"
+        },
+        {
+          "id": "rousseau_rock_oaks",
+          "title": "Rock Oaks",
+          "subtitle": "Théodore Rousseau",
+          "imageUrl": "https://www.artic.edu/iiif/2/8ae1138f-7992-99b5-6562-7c8cce76d2f0/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "fearnley_oranges",
+          "title": "Pergola with Oranges",
+          "subtitle": "Thomas Fearnley",
+          "imageUrl": "https://www.artic.edu/iiif/2/3236b056-f154-b3b6-3c37-6d70cac49bfe/full/1686,/0/default.jpg"
         }
       ]
     },
@@ -271,6 +283,36 @@
           "title": "Sunset over the Marsh",
           "subtitle": "Martin Johnson Heade",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Sunset_over_the_Marsh-Martin_Johnson_Heade.jpg/1920px-Sunset_over_the_Marsh-Martin_Johnson_Heade.jpg"
+        },
+        {
+          "id": "renoir_seascape",
+          "title": "Seascape",
+          "subtitle": "Pierre-Auguste Renoir",
+          "imageUrl": "https://www.artic.edu/iiif/2/caf4fa39-e2e8-344a-542c-2d9a03ec9d4b/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "cezanne_marseille",
+          "title": "The Bay of Marseille, Seen from L'Estaque",
+          "subtitle": "Paul Cézanne",
+          "imageUrl": "https://www.artic.edu/iiif/2/d4ca6321-8656-3d3f-a362-2ee297b2b813/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "gainsborough_coastal",
+          "title": "Coastal View",
+          "subtitle": "Thomas Gainsborough",
+          "imageUrl": "https://www.artic.edu/iiif/2/7caaaeb7-3bc6-d611-6523-ebe1a285ca44/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "hayes_coastal",
+          "title": "Coastal View with Shipping",
+          "subtitle": "Edwin Hayes",
+          "imageUrl": "https://www.artic.edu/iiif/2/11d28f11-3198-602c-ed89-5ef51304e404/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "doughty_squall",
+          "title": "Nahant Beach with a Summer Shower",
+          "subtitle": "Thomas Doughty",
+          "imageUrl": "https://www.artic.edu/iiif/2/28a7765b-fc38-1a56-87dd-cbcdb647fcdb/full/1686,/0/default.jpg"
         }
       ]
     },
@@ -322,6 +364,18 @@
           "title": "Royal Street Festival",
           "subtitle": "French Quarter, New Orleans",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Dirty_Linen_Night_2017%2C_French_Quarter_New_Orleans_01.jpg/1920px-Dirty_Linen_Night_2017%2C_French_Quarter_New_Orleans_01.jpg"
+        },
+        {
+          "id": "mg_debucourt",
+          "title": "The Carnival",
+          "subtitle": "Philibert Louis Debucourt",
+          "imageUrl": "https://www.artic.edu/iiif/2/14920bef-0953-0f32-bfb4-988fa77cd123/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "mg_carnival_figures",
+          "title": "Carnival Figures",
+          "subtitle": "Baccio del Bianco",
+          "imageUrl": "https://www.artic.edu/iiif/2/693f0232-454d-1bfe-1701-9ad11afba9c3/full/1686,/0/default.jpg"
         }
       ]
     },
@@ -378,6 +432,36 @@
           "title": "On the Bank of the Seine, Bennecourt",
           "subtitle": "Claude Monet",
           "imageUrl": "https://www.artic.edu/iiif/2/66f95ea3-a11a-1cf4-6599-d0a49bb25744/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "vangogh_bedroom",
+          "title": "The Bedroom",
+          "subtitle": "Vincent van Gogh",
+          "imageUrl": "https://www.artic.edu/iiif/2/6644829f-f292-c5c4-a73c-0356a6fdbf0d/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "vangogh_poets_garden",
+          "title": "The Poet's Garden",
+          "subtitle": "Vincent van Gogh",
+          "imageUrl": "https://www.artic.edu/iiif/2/fa5aaa98-8095-07d6-3b7d-3dfccc518191/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "vangogh_fishing",
+          "title": "Fishing in Spring, the Pont de Clichy",
+          "subtitle": "Vincent van Gogh",
+          "imageUrl": "https://www.artic.edu/iiif/2/5512cee9-6d00-d01b-b0be-ac7843cc8f76/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "renoir_fournaise",
+          "title": "Lunch at the Restaurant Fournaise",
+          "subtitle": "Pierre-Auguste Renoir",
+          "imageUrl": "https://www.artic.edu/iiif/2/1a1b74fe-ff2a-8991-0581-5d420f0b840e/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "renoir_lake",
+          "title": "Near the Lake",
+          "subtitle": "Pierre-Auguste Renoir",
+          "imageUrl": "https://www.artic.edu/iiif/2/26e1c560-acca-3148-46dc-c144ac22bd3e/full/1686,/0/default.jpg"
         }
       ]
     },
@@ -434,16 +518,52 @@
           "title": "West Point, Prouts Neck",
           "subtitle": "Winslow Homer",
           "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Winslow_Homer_West_Point%2C_Prouts_Neck.jpg/1920px-Winslow_Homer_West_Point%2C_Prouts_Neck.jpg"
+        },
+        {
+          "id": "cole_niagara",
+          "title": "Distant View of Niagara Falls",
+          "subtitle": "Thomas Cole",
+          "imageUrl": "https://www.artic.edu/iiif/2/18092196-50ae-3ff1-9205-1b3110e966c3/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "cole_shepherd",
+          "title": "The Good Shepherd",
+          "subtitle": "Thomas Cole",
+          "imageUrl": "https://www.artic.edu/iiif/2/c10cd836-5364-65d6-e62f-4551f011571e/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "constable_stoke",
+          "title": "Stoke-by-Nayland",
+          "subtitle": "John Constable",
+          "imageUrl": "https://www.artic.edu/iiif/2/400ce9e8-2f67-44e2-dd68-e6c98880d27f/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "constable_lock",
+          "title": "Landscape (The Lock)",
+          "subtitle": "John Constable",
+          "imageUrl": "https://www.artic.edu/iiif/2/ff3b5c8a-5b14-5c35-8775-3d021e92a381/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "constable_salisbury",
+          "title": "An Old Bridge at Salisbury",
+          "subtitle": "John Constable",
+          "imageUrl": "https://www.artic.edu/iiif/2/9be495ae-b714-38bb-4af6-b32b799cedcc/full/1686,/0/default.jpg"
+        },
+        {
+          "id": "constable_cottages",
+          "title": "Landscape with Cottages",
+          "subtitle": "John Constable",
+          "imageUrl": "https://www.artic.edu/iiif/2/a414da01-a3bf-85e0-53a6-9dd1918bf4c2/full/1686,/0/default.jpg"
         }
       ]
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 14,
-    "latestVersionName": "1.2.2",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.2.apk",
-    "sha256": "a786ae0475bcb8718c215b984d9356a9fa06a84a28bbf4d39cc704c0dcc599bd",
+    "latestVersionCode": 15,
+    "latestVersionName": "1.2.3",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.3.apk",
+    "sha256": "e5e867684fba3590e6c03791a85a306c728e4c6431c1063df4a7224d08ae7488",
     "forceUpdate": true,
-    "releaseNotes": "Reliable auto-update check on app open + traps D-pad focus inside the update dialog."
+    "releaseNotes": "Clear 'Up to Date / Update Available' status pill + 21 new museum artworks (83 total)."
   }
 }
