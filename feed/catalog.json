@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 19,
-    "latestVersionName": "1.3.1",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.3.1.apk",
-    "sha256": "3c8655d605a600216cf2e6d69dbe535fbdff616833fed73a0eac19853d23dac4",
+    "latestVersionCode": 20,
+    "latestVersionName": "1.3.2",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.3.2.apk",
+    "sha256": "69e2643835faf48c452af4b37dbdff736addbb5361a9d2f8b247ee22e93d32ba",
     "forceUpdate": true,
-    "releaseNotes": "Family Photo Albums: create, rename, delete albums & organize photos right from your phone!"
+    "releaseNotes": "New gallery-grade Firth Frame app icon & Google TV Home screen banner."
   }
 }
