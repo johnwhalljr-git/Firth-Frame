@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import com.firth.frame.data.FramePrefs;
 import com.firth.frame.data.LocalPhotoStore;
+import com.firth.frame.render.ImageCacheManager;
 import com.firth.frame.upload.PhotoUploadServer;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
@@ -148,7 +149,7 @@ public final class UploadActivity extends Activity {
             urlTv.setText("Connect this TV to Wi-Fi to upload photos.");
             return;
         }
-        server = new PhotoUploadServer(store, count -> runOnUiThread(() -> {
+        server = new PhotoUploadServer(store, ImageCacheManager.getInstance(this), count -> runOnUiThread(() -> {
             updateCountText(count);
             boolean hasAny = count > 0;
             viewNowButton.setEnabled(hasAny);
@@ -176,7 +177,10 @@ public final class UploadActivity extends Activity {
     }
 
     private void updateCountText(int count) {
-        countTv.setText(count + (count == 1 ? " family photo saved on this TV" : " family photos saved on this TV"));
+        double mb = store.getTotalStorageBytes() / (1024.0 * 1024.0);
+        String used = String.format(java.util.Locale.US, "%.1f MB", mb);
+        countTv.setText(count + " / " + LocalPhotoStore.getMaxPhotos()
+                + " family photos saved  •  " + used + " used");
     }
 
     private static Bitmap generateQrBitmap(String text, int size) {

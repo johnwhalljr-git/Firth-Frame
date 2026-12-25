@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 10,
-    "latestVersionName": "1.0.9",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.9.apk",
-    "sha256": "f44046a948f2473df508ef7de1bbd211e78ab6b073f61e462ab2b169a71438af",
+    "latestVersionCode": 11,
+    "latestVersionName": "1.1.0",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.1.0.apk",
+    "sha256": "5022f0260826f432546b18a9fae711f1e9be1514f05cb4651be949200de89aa1",
     "forceUpdate": true,
-    "releaseNotes": "Supports 200 MP phone photos (100 MB upload limit) with sharper downsampling."
+    "releaseNotes": "200 family photo limit, TV memory/storage indicator, and Rotate 90° button."
   }
 }

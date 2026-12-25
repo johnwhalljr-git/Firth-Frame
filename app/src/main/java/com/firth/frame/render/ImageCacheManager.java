@@ -72,6 +72,25 @@ public final class ImageCacheManager {
         memoryCache.evictAll();
     }
 
+    public void evictUrl(String url) {
+        if (url == null) return;
+        for (String key : memoryCache.snapshot().keySet()) {
+            if (key.startsWith(url + "@")) {
+                memoryCache.remove(key);
+            }
+        }
+    }
+
+    public long getDiskCacheBytes() {
+        File[] files = cacheDir.listFiles();
+        if (files == null) return 0;
+        long total = 0;
+        for (File f : files) {
+            total += f.length();
+        }
+        return total;
+    }
+
     public void loadBitmap(String imageUrl, BitmapCallback callback) {
         loadBitmap(imageUrl, FULL_MAX_WIDTH, FULL_MAX_HEIGHT, callback);
     }

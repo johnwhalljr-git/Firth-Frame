@@ -28,7 +28,11 @@ public final class LocalPhotoStore {
     private static final int MAX_DIM_W = 1920;
     private static final int MAX_DIM_H = 1080;
     private static final int JPEG_QUALITY = 85;
-    private static final int MAX_PHOTOS = 100;
+    private static final int MAX_PHOTOS = 200;
+
+    public static int getMaxPhotos() {
+        return MAX_PHOTOS;
+    }
 
     private final File photosDir;
 
@@ -114,6 +118,14 @@ public final class LocalPhotoStore {
         return listPhotoFiles().size();
     }
 
+    public long getTotalStorageBytes() {
+        long total = 0;
+        for (File f : listPhotoFiles()) {
+            total += f.length();
+        }
+        return total;
+    }
+
     public File getPhotoFile(String name) {
         if (name == null || name.contains("/") || name.contains("\\") || name.contains("..")) {
             return null;
@@ -125,6 +137,28 @@ public final class LocalPhotoStore {
     public boolean deletePhoto(String name) {
         File f = getPhotoFile(name);
         return f != null && f.delete();
+    }
+
+    public synchronized boolean rotatePhoto90(String name) {
+        File f = getPhotoFile(name);
+        if (f == null) return false;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap src = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+            if (src == null) return false;
+            Matrix matrix = new Matrix();
+            matrix.postRotate(90);
+            Bitmap rotated = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), matrix, true);
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out);
+            }
+            if (rotated != src) rotated.recycle();
+            src.recycle();
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     public ArtCollection buildCollection() {

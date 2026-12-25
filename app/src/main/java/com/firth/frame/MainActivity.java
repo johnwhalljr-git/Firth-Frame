@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
     private RemoteConfig currentConfig;
 
     private TextView subtitleView;
+    private TextView memoryStatusView;
     private TextView bannerView;
     private Button startArtButton;
     private Button updateButton;
@@ -99,6 +100,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         // Refresh values and local Family Photos in place without stealing D-pad focus
         refreshOptionValuesInPlace();
+        refreshMemoryStatus();
         if (currentConfig != null && galleryAdapter != null) {
             galleryAdapter.setCollections(buildDisplayCollections(currentConfig), prefs.getSelectedCollectionId());
         }
@@ -250,6 +252,17 @@ public final class MainActivity extends Activity {
         optLp.setMargins(0, dp(10), 0, 0);
         content.addView(optionsContainer, optLp);
 
+        // Subtle memory & storage indicator at bottom
+        memoryStatusView = new TextView(this);
+        memoryStatusView.setTextColor(getColor(R.color.text_secondary));
+        memoryStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        memoryStatusView.setAlpha(0.75f);
+        LinearLayout.LayoutParams memLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        memLp.setMargins(0, dp(14), 0, 0);
+        content.addView(memoryStatusView, memLp);
+        refreshMemoryStatus();
+
         // Force-update overlay (hidden unless forceUpdate is active)
         forceUpdateOverlay = buildForceUpdateOverlay();
         forceUpdateOverlay.setVisibility(View.GONE);
@@ -314,6 +327,20 @@ public final class MainActivity extends Activity {
             list.addAll(config.collections);
         }
         return list;
+    }
+
+    private void refreshMemoryStatus() {
+        if (memoryStatusView == null) return;
+        Runtime rt = Runtime.getRuntime();
+        long ramMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+        LocalPhotoStore photoStore = new LocalPhotoStore(this);
+        int count = photoStore.count();
+        double photosMb = photoStore.getTotalStorageBytes() / (1024.0 * 1024.0);
+        double cacheMb = imageCache != null ? imageCache.getDiskCacheBytes() / (1024.0 * 1024.0) : 0.0;
+        memoryStatusView.setText(String.format(
+                java.util.Locale.US,
+                "App RAM: %d MB  •  Family Photos: %d / %d (%.1f MB)  •  Art Cache: %.1f / 100 MB",
+                ramMb, count, LocalPhotoStore.getMaxPhotos(), photosMb, cacheMb));
     }
 
     private static boolean flagsEqual(RemoteConfig.FeatureFlags a, RemoteConfig.FeatureFlags b) {

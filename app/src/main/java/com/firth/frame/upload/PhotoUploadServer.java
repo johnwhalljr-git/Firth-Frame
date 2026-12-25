@@ -1,6 +1,7 @@
 package com.firth.frame.upload;
 
 import com.firth.frame.data.LocalPhotoStore;
+import com.firth.frame.render.ImageCacheManager;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -31,14 +32,16 @@ public final class PhotoUploadServer {
     }
 
     private final LocalPhotoStore store;
+    private final ImageCacheManager imageCache;
     private final Listener listener;
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private ServerSocket serverSocket;
     private volatile boolean running;
     private int port;
 
-    public PhotoUploadServer(LocalPhotoStore store, Listener listener) {
+    public PhotoUploadServer(LocalPhotoStore store, ImageCacheManager imageCache, Listener listener) {
         this.store = store;
+        this.imageCache = imageCache;
         this.listener = listener;
     }
 
@@ -153,8 +156,21 @@ public final class PhotoUploadServer {
                     return;
                 }
                 sendFile(out, "image/jpeg", f);
+            } else if ("POST".equals(method) && path.startsWith("/rotate/")) {
+                String name = path.substring("/rotate/".length());
+                File f = store.getPhotoFile(name);
+                boolean ok = store.rotatePhoto90(name);
+                if (ok && f != null && imageCache != null) {
+                    imageCache.evictUrl("file://" + f.getAbsolutePath());
+                }
+                sendNoCacheResponse(out, ok ? "200 OK" : "404 Not Found", "application/json",
+                        (ok ? "{\"ok\":true}" : "{\"ok\":false}").getBytes(StandardCharsets.UTF_8));
             } else if ("DELETE".equals(method) && path.startsWith("/photo/")) {
                 String name = path.substring("/photo/".length());
+                File f = store.getPhotoFile(name);
+                if (f != null && imageCache != null) {
+                    imageCache.evictUrl("file://" + f.getAbsolutePath());
+                }
                 store.deletePhoto(name);
                 if (listener != null) listener.onPhotosChanged(store.count());
                 sendResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
@@ -252,7 +268,7 @@ public final class PhotoUploadServer {
                 + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:20px}"
                 + ".card{background:#22211F;border-radius:10px;overflow:hidden;padding-bottom:8px}"
                 + ".card img{width:100%;height:96px;object-fit:cover;display:block}"
-                + ".del{margin-top:6px;background:none;border:1px solid #555;color:#F5F2EB;border-radius:12px;padding:4px 12px;font-size:12px}"
+                + ".del{margin-top:6px;margin-left:4px;background:none;border:1px solid #555;color:#F5F2EB;border-radius:12px;padding:4px 10px;font-size:12px}"
                 + "</style></head><body>"
                 + "<h1>Firth Frame</h1>"
                 + "<p>Send photos straight to the TV</p>"
@@ -260,9 +276,10 @@ public final class PhotoUploadServer {
                 + "<div id='status'></div>"
                 + "<div id='grid' class='grid'></div>"
                 + "<script>"
-                + "async function load(){const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';"
+                + "async function load(){const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
                 + "arr.forEach(n=>{const d=document.createElement('div');d.className='card';"
-                + "d.innerHTML=`<img src='/photo/${n}' loading='lazy'><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
+                + "d.innerHTML=`<img src='/photo/${n}?t=${t}' loading='lazy'><button class='del' onclick=\"rot('${n}')\">Rotate</button><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
+                + "async function rot(n){await fetch('/rotate/'+n,{method:'POST'});load();}"
                 + "async function del(n){await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
                 + "const st=document.getElementById('status');let ok=0;let fail=0;let lastErr='';for(let i=0;i<files.length;i++){"
