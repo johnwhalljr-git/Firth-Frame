@@ -32,6 +32,10 @@ public final class CatalogRepository {
         this.prefs = prefs;
     }
 
+    public void shutdown() {
+        executor.shutdownNow();
+    }
+
     public RemoteConfig loadCachedOrFallback() {
         String cached = prefs.getCachedCatalogJson();
         if (cached != null) {

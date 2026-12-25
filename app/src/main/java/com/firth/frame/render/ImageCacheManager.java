@@ -13,12 +13,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Disk-backed image loader that downsamples artwork to TV display bounds
- * to keep memory usage low and transitions instantaneous.
+ * Shared disk-backed image loader that downsamples artwork to target bounds
+ * to keep TV memory usage low and bounds disk cache size.
  */
 public final class ImageCacheManager {
 
@@ -26,12 +28,26 @@ public final class ImageCacheManager {
         void onResult(Bitmap bitmap);
     }
 
-    private static final int MAX_WIDTH = 1920;
-    private static final int MAX_HEIGHT = 1080;
+    public static final int FULL_MAX_WIDTH = 1920;
+    public static final int FULL_MAX_HEIGHT = 1080;
+    private static final long MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L;
+
+    private static volatile ImageCacheManager instance;
 
     private final File cacheDir;
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    public static ImageCacheManager getInstance(Context context) {
+        if (instance == null) {
+            synchronized (ImageCacheManager.class) {
+                if (instance == null) {
+                    instance = new ImageCacheManager(context.getApplicationContext());
+                }
+            }
+        }
+        return instance;
+    }
 
     public ImageCacheManager(Context context) {
         this.cacheDir = new File(context.getApplicationContext().getCacheDir(), "art_cache");
@@ -42,12 +58,16 @@ public final class ImageCacheManager {
     }
 
     public void loadBitmap(String imageUrl, BitmapCallback callback) {
+        loadBitmap(imageUrl, FULL_MAX_WIDTH, FULL_MAX_HEIGHT, callback);
+    }
+
+    public void loadBitmap(String imageUrl, int maxWidth, int maxHeight, BitmapCallback callback) {
         if (imageUrl == null || imageUrl.isEmpty()) {
             mainHandler.post(() -> callback.onResult(null));
             return;
         }
         executor.execute(() -> {
-            Bitmap bmp = fetchAndDecode(imageUrl);
+            Bitmap bmp = fetchAndDecode(imageUrl, maxWidth, maxHeight);
             mainHandler.post(() -> callback.onResult(bmp));
         });
     }
@@ -58,18 +78,23 @@ public final class ImageCacheManager {
             File target = cacheFileFor(imageUrl);
             if (!target.exists()) {
                 downloadToFile(imageUrl, target);
+                pruneCacheIfNeeded();
             }
         });
     }
 
-    private Bitmap fetchAndDecode(String imageUrl) {
+    private Bitmap fetchAndDecode(String imageUrl, int maxWidth, int maxHeight) {
         File target = cacheFileFor(imageUrl);
         if (!target.exists() || target.length() == 0) {
             if (!downloadToFile(imageUrl, target)) {
                 return null;
             }
+            pruneCacheIfNeeded();
+        } else {
+            //noinspection ResultOfMethodCallIgnored
+            target.setLastModified(System.currentTimeMillis());
         }
-        return decodeSampled(target);
+        return decodeSampled(target, maxWidth, maxHeight);
     }
 
     private boolean downloadToFile(String urlString, File target) {
@@ -105,7 +130,25 @@ public final class ImageCacheManager {
         }
     }
 
-    private static Bitmap decodeSampled(File file) {
+    private void pruneCacheIfNeeded() {
+        File[] files = cacheDir.listFiles();
+        if (files == null || files.length == 0) return;
+        long total = 0;
+        for (File f : files) {
+            total += f.length();
+        }
+        if (total <= MAX_DISK_CACHE_BYTES) return;
+        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+        for (File f : files) {
+            if (total <= MAX_DISK_CACHE_BYTES) break;
+            long len = f.length();
+            if (f.delete()) {
+                total -= len;
+            }
+        }
+    }
+
+    private static Bitmap decodeSampled(File file, int maxWidth, int maxHeight) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
@@ -113,7 +156,7 @@ public final class ImageCacheManager {
             return null;
         }
         int sample = 1;
-        while ((bounds.outWidth / sample) > MAX_WIDTH * 2 || (bounds.outHeight / sample) > MAX_HEIGHT * 2) {
+        while ((bounds.outWidth / sample) > maxWidth || (bounds.outHeight / sample) > maxHeight) {
             sample *= 2;
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();

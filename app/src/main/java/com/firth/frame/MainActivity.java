@@ -65,7 +65,7 @@ public final class MainActivity extends Activity {
 
         prefs = new FramePrefs(this);
         repository = new CatalogRepository(prefs);
-        imageCache = new ImageCacheManager(this);
+        imageCache = ImageCacheManager.getInstance(this);
         updateManager = new UpdateManager(this);
 
         buildUi();
@@ -78,8 +78,25 @@ public final class MainActivity extends Activity {
             renderConfig(config);
             if (fromNetwork && updateManager.isUpdateAvailable(config.updateInfo)) {
                 handleAvailableUpdate(config.updateInfo);
+            } else if (fromNetwork) {
+                updateManager.cleanupStaleApks();
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (currentConfig != null) {
+            renderConfig(currentConfig);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (repository != null) repository.shutdown();
+        if (updateManager != null) updateManager.shutdown();
+        super.onDestroy();
     }
 
     private void buildUi() {
@@ -165,6 +182,7 @@ public final class MainActivity extends Activity {
         galleryList = new RecyclerView(this);
         galleryList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         galleryList.setClipToPadding(false);
+        galleryList.setItemAnimator(null);
         galleryAdapter = new GalleryAdapter();
         galleryList.setAdapter(galleryAdapter);
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
@@ -257,6 +275,10 @@ public final class MainActivity extends Activity {
                 rebuildOptionsRow(f);
             });
         }
+        addOptionCard("Shuffle", prefs.isShuffleEnabled() ? "On" : "Off", v -> {
+            prefs.toggleShuffle();
+            rebuildOptionsRow(f);
+        });
         if (f.allowCaptions) {
             addOptionCard("Art Titles", prefs.isShowCaptions() ? "Show" : "Hide", v -> {
                 prefs.toggleCaptions();
@@ -520,7 +542,7 @@ public final class MainActivity extends Activity {
 
             h.thumb.setImageDrawable(null);
             h.boundUrl = col.coverUrl;
-            imageCache.loadBitmap(col.coverUrl, bmp -> {
+            imageCache.loadBitmap(col.coverUrl, 480, 270, bmp -> {
                 if (bmp != null && col.coverUrl.equals(h.boundUrl)) {
                     h.thumb.setImageBitmap(bmp);
                 }
@@ -528,14 +550,20 @@ public final class MainActivity extends Activity {
 
             h.itemView.setOnClickListener(v -> {
                 if (col.id.equals(prefs.getSelectedCollectionId())) {
-                    // Second click on the already-active gallery opens Art Mode immediately
+                    // Second click (or fast double-click) on a gallery opens Art Mode immediately
                     openArtDisplay(col.id);
                 } else {
+                    String prevId = selectedId;
                     prefs.setSelectedCollectionId(col.id);
                     selectedId = col.id;
-                    notifyDataSetChanged();
+                    for (int i = 0; i < data.size(); i++) {
+                        String id = data.get(i).id;
+                        if (id.equals(prevId) || id.equals(selectedId)) {
+                            notifyItemChanged(i);
+                        }
+                    }
                     Toast.makeText(MainActivity.this,
-                            col.title + " selected! Click again to preview.",
+                            col.title + " selected! Click again to start.",
                             Toast.LENGTH_SHORT).show();
                 }
             });

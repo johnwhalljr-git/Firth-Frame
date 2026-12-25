@@ -46,7 +46,16 @@ public final class FrameDreamService extends DreamService {
         // Silently refresh remote catalog in background so new family photos appear automatically
         if (repository != null) {
             repository.refreshAsync((config, fromNetwork) -> {
-                if (fromNetwork && stageView != null) {
+                if (!fromNetwork || stageView == null) return;
+                List<ArtItem> items = BuiltinCatalog.resolveItems(config, prefs.getSelectedCollectionId());
+                if (!stageView.matchesConfiguration(
+                        items,
+                        prefs.getFrameStyle(),
+                        prefs.getClockMode(),
+                        prefs.getIntervalSec(),
+                        prefs.isMotionEnabled(),
+                        prefs.isShowCaptions(),
+                        prefs.isShuffleEnabled())) {
                     applyConfig(config);
                     stageView.start();
                 }
@@ -59,6 +68,9 @@ public final class FrameDreamService extends DreamService {
         if (stageView != null) {
             stageView.stop();
         }
+        if (repository != null) {
+            repository.shutdown();
+        }
         super.onDreamingStopped();
     }
 
@@ -70,7 +82,8 @@ public final class FrameDreamService extends DreamService {
                 prefs.getClockMode(),
                 prefs.getIntervalSec(),
                 prefs.isMotionEnabled(),
-                prefs.isShowCaptions()
+                prefs.isShowCaptions(),
+                prefs.isShuffleEnabled()
         );
     }
 }

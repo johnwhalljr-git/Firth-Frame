@@ -1,5 +1,9 @@
 package com.firth.frame.render;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -19,6 +23,7 @@ import android.widget.TextView;
 import com.firth.frame.data.FramePrefs;
 import com.firth.frame.model.ArtItem;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -46,10 +51,14 @@ public final class ArtStageView extends FrameLayout {
     private boolean showingLayerA = true;
     private String frameStyle = FramePrefs.STYLE_MATTE;
     private String clockMode = FramePrefs.CLOCK_CORNER;
-    private int intervalSec = 120;
+    private int intervalSec = 60;
     private boolean motionEnabled = true;
     private boolean showCaptions = true;
+    private boolean shuffleEnabled = true;
     private boolean running = false;
+
+    private ObjectAnimator activeFadeAnim;
+    private AnimatorSet activeMotionAnim;
 
     private final Runnable advanceRunnable = new Runnable() {
         @Override
@@ -63,7 +72,7 @@ public final class ArtStageView extends FrameLayout {
 
     public ArtStageView(Context context) {
         super(context);
-        this.imageCache = new ImageCacheManager(context);
+        this.imageCache = ImageCacheManager.getInstance(context);
         setBackgroundColor(Color.parseColor("#141413"));
 
         frameContainer = new FrameLayout(context);
@@ -115,20 +124,48 @@ public final class ArtStageView extends FrameLayout {
     }
 
     public void configure(
-            List<ArtItem> items,
+            List<ArtItem> sourceItems,
             String frameStyle,
             String clockMode,
             int intervalSec,
             boolean motionEnabled,
-            boolean showCaptions) {
-        this.items = items == null ? Collections.emptyList() : items;
+            boolean showCaptions,
+            boolean shuffleEnabled) {
+        List<ArtItem> prepared = sourceItems == null
+                ? Collections.emptyList()
+                : new ArrayList<>(sourceItems);
+        if (shuffleEnabled && prepared.size() > 1) {
+            Collections.shuffle(prepared);
+        }
+        this.items = prepared;
         this.frameStyle = frameStyle != null ? frameStyle : FramePrefs.STYLE_MATTE;
         this.clockMode = clockMode != null ? clockMode : FramePrefs.CLOCK_CORNER;
         this.intervalSec = intervalSec;
         this.motionEnabled = motionEnabled;
         this.showCaptions = showCaptions;
+        this.shuffleEnabled = shuffleEnabled;
         this.currentIndex = 0;
         applyStyle();
+    }
+
+    public boolean matchesConfiguration(
+            List<ArtItem> candidateItems,
+            String style,
+            String clock,
+            int interval,
+            boolean motion,
+            boolean captions,
+            boolean shuffle) {
+        if (!this.frameStyle.equals(style)
+                || !this.clockMode.equals(clock)
+                || this.intervalSec != interval
+                || this.motionEnabled != motion
+                || this.showCaptions != captions
+                || this.shuffleEnabled != shuffle) {
+            return false;
+        }
+        int newSize = candidateItems == null ? 0 : candidateItems.size();
+        return this.items.size() == newSize;
     }
 
     public void start() {
@@ -140,8 +177,7 @@ public final class ArtStageView extends FrameLayout {
     public void stop() {
         running = false;
         handler.removeCallbacks(advanceRunnable);
-        layerA.animate().cancel();
-        layerB.animate().cancel();
+        cancelAnimations();
     }
 
     public void nextArtwork() {
@@ -158,6 +194,17 @@ public final class ArtStageView extends FrameLayout {
         currentIndex = (currentIndex - 1 + items.size()) % items.size();
         showCurrentItem();
         scheduleNext();
+    }
+
+    private void cancelAnimations() {
+        if (activeFadeAnim != null) {
+            activeFadeAnim.cancel();
+            activeFadeAnim = null;
+        }
+        if (activeMotionAnim != null) {
+            activeMotionAnim.cancel();
+            activeMotionAnim = null;
+        }
     }
 
     private void applyStyle() {
@@ -197,16 +244,19 @@ public final class ArtStageView extends FrameLayout {
 
         updateCaption(item);
 
-        // Prefetch next item for instant transitions
         if (items.size() > 1) {
             ArtItem next = items.get((currentIndex + 1) % items.size());
             imageCache.prefetch(next.imageUrl);
         }
 
-        imageCache.loadBitmap(item.imageUrl, bitmap -> {
-            if (!running || currentIndex != expectedIndex) return;
-            crossfadeTo(bitmap, item.fallbackColor);
-        });
+        imageCache.loadBitmap(
+                item.imageUrl,
+                ImageCacheManager.FULL_MAX_WIDTH,
+                ImageCacheManager.FULL_MAX_HEIGHT,
+                bitmap -> {
+                    if (!running || currentIndex != expectedIndex) return;
+                    crossfadeTo(bitmap, item.fallbackColor);
+                });
     }
 
     private void crossfadeTo(Bitmap bitmap, int fallbackColor) {
@@ -214,8 +264,7 @@ public final class ArtStageView extends FrameLayout {
         final ImageView outgoing = showingLayerA ? layerA : layerB;
         showingLayerA = !showingLayerA;
 
-        incoming.animate().cancel();
-        outgoing.animate().cancel();
+        cancelAnimations();
 
         if (bitmap != null) {
             incoming.setImageBitmap(bitmap);
@@ -230,23 +279,26 @@ public final class ArtStageView extends FrameLayout {
         incoming.setAlpha(0f);
         incoming.bringToFront();
 
-        incoming.animate()
-                .alpha(1f)
-                .setDuration(FADE_DURATION_MS)
-                .withEndAction(() -> {
-                    outgoing.setAlpha(0f);
-                    outgoing.setImageDrawable(null);
-                })
-                .start();
+        activeFadeAnim = ObjectAnimator.ofFloat(incoming, View.ALPHA, 0f, 1f);
+        activeFadeAnim.setDuration(FADE_DURATION_MS);
+        activeFadeAnim.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                outgoing.setAlpha(0f);
+                outgoing.setImageDrawable(null);
+            }
+        });
+        activeFadeAnim.start();
 
         if (motionEnabled) {
             long motionMs = intervalSec > 0 ? Math.max(intervalSec * 1000L, 15000L) : 45000L;
-            incoming.animate()
-                    .scaleX(1.06f)
-                    .scaleY(1.06f)
-                    .setDuration(motionMs)
-                    .setInterpolator(new LinearInterpolator())
-                    .start();
+            ObjectAnimator sx = ObjectAnimator.ofFloat(incoming, View.SCALE_X, 1.0f, 1.06f);
+            ObjectAnimator sy = ObjectAnimator.ofFloat(incoming, View.SCALE_Y, 1.0f, 1.06f);
+            activeMotionAnim = new AnimatorSet();
+            activeMotionAnim.playTogether(sx, sy);
+            activeMotionAnim.setDuration(motionMs);
+            activeMotionAnim.setInterpolator(new LinearInterpolator());
+            activeMotionAnim.start();
         }
     }
 

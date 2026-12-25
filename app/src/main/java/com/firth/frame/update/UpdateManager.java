@@ -44,6 +44,20 @@ public final class UpdateManager {
         return info != null && info.hasUpdate(BuildConfig.VERSION_CODE);
     }
 
+    public void cleanupStaleApks() {
+        File dir = new File(context.getCacheDir(), "updates");
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    public void shutdown() {
+        executor.shutdownNow();
+    }
+
     public void downloadUpdateAsync(RemoteConfig.UpdateInfo info, DownloadCallback callback) {
         if (info == null || info.apkUrl == null || info.apkUrl.isEmpty()) {
             mainHandler.post(() -> callback.onError("No update URL configured."));
