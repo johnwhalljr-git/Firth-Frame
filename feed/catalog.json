@@ -275,6 +275,57 @@
       ]
     },
     {
+      "id": "mardi_gras",
+      "title": "Mardi Gras",
+      "description": "Live animated Carnival scenes & New Orleans nights",
+      "coverUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg/1920px-Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg",
+      "enabled": true,
+      "items": [
+        {
+          "id": "mg_live_bourbon",
+          "title": "Bourbon Night",
+          "subtitle": "Live Animated Carnival",
+          "imageUrl": "live://mardigras_bourbon"
+        },
+        {
+          "id": "mg_live_royal",
+          "title": "Royal Gold",
+          "subtitle": "Live Animated Carnival",
+          "imageUrl": "live://mardigras_royal"
+        },
+        {
+          "id": "mg_live_emerald",
+          "title": "Emerald Parade",
+          "subtitle": "Live Animated Carnival",
+          "imageUrl": "live://mardigras_emerald"
+        },
+        {
+          "id": "mg_fq_night_1",
+          "title": "French Quarter Night",
+          "subtitle": "New Orleans, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg/1920px-Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg"
+        },
+        {
+          "id": "mg_fq_night_2",
+          "title": "French Quarter Lights",
+          "subtitle": "New Orleans, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_51.jpg/1920px-Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_51.jpg"
+        },
+        {
+          "id": "mg_fq_night_3",
+          "title": "Evening in the Quarter",
+          "subtitle": "New Orleans, Louisiana",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_90.jpg/1920px-Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_90.jpg"
+        },
+        {
+          "id": "mg_dirty_linen",
+          "title": "Royal Street Festival",
+          "subtitle": "French Quarter, New Orleans",
+          "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Dirty_Linen_Night_2017%2C_French_Quarter_New_Orleans_01.jpg/1920px-Dirty_Linen_Night_2017%2C_French_Quarter_New_Orleans_01.jpg"
+        }
+      ]
+    },
+    {
       "id": "classics",
       "title": "Classic Paintings",
       "description": "Timeless museum masterpieces",
@@ -388,11 +439,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 11,
-    "latestVersionName": "1.1.0",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.1.0.apk",
-    "sha256": "5022f0260826f432546b18a9fae711f1e9be1514f05cb4651be949200de89aa1",
+    "latestVersionCode": 12,
+    "latestVersionName": "1.2.0",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.2.0.apk",
+    "sha256": "ffd6805e4afab6374b1df9b4cd48524202ac81ff3b13da16fc4f75d81d3b859e",
     "forceUpdate": true,
-    "releaseNotes": "200 family photo limit, TV memory/storage indicator, and Rotate 90° button."
+    "releaseNotes": "New Mardi Gras category with 3 live animated Carnival scenes + French Quarter night photos."
   }
 }

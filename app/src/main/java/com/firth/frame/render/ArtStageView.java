@@ -47,6 +47,7 @@ public final class ArtStageView extends FrameLayout {
     private final FrameLayout artBevelBox;
     private final ImageView layerA;
     private final ImageView layerB;
+    private final MardiGrasCarnivalView carnivalView;
     private final LinearLayout captionBox;
     private final TextView captionTitle;
     private final TextView captionSubtitle;
@@ -104,6 +105,10 @@ public final class ArtStageView extends FrameLayout {
         layerB.setAlpha(0f);
         artBevelBox.addView(layerA, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         artBevelBox.addView(layerB, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        carnivalView = new MardiGrasCarnivalView(context);
+        carnivalView.setVisibility(View.GONE);
+        artBevelBox.addView(carnivalView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // Subtle rounded gallery caption pill at bottom-left
         captionBox = new LinearLayout(context);
@@ -241,6 +246,7 @@ public final class ArtStageView extends FrameLayout {
         running = false;
         handler.removeCallbacks(advanceRunnable);
         cancelAnimations();
+        carnivalView.stop();
     }
 
     public void nextArtwork() {
@@ -340,7 +346,27 @@ public final class ArtStageView extends FrameLayout {
 
         if (items.size() > 1) {
             ArtItem next = items.get((currentIndex + 1) % items.size());
-            imageCache.prefetch(next.imageUrl);
+            if (next.imageUrl != null && !next.imageUrl.startsWith("live://")) {
+                imageCache.prefetch(next.imageUrl);
+            }
+        }
+
+        if (item.imageUrl != null && item.imageUrl.startsWith("live://mardigras")) {
+            cancelAnimations();
+            layerA.setImageDrawable(null);
+            layerB.setImageDrawable(null);
+            String mode = MardiGrasCarnivalView.MODE_BOURBON;
+            if (item.imageUrl.endsWith("royal")) mode = MardiGrasCarnivalView.MODE_ROYAL;
+            else if (item.imageUrl.endsWith("emerald")) mode = MardiGrasCarnivalView.MODE_EMERALD;
+            carnivalView.setMode(mode);
+            carnivalView.setVisibility(View.VISIBLE);
+            carnivalView.bringToFront();
+            carnivalView.start();
+            consecutiveLoadFailures = 0;
+            return;
+        } else {
+            carnivalView.stop();
+            carnivalView.setVisibility(View.GONE);
         }
 
         imageCache.loadBitmap(
