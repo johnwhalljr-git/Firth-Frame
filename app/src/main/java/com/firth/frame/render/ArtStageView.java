@@ -380,8 +380,10 @@ public final class ArtStageView extends FrameLayout {
         cancelAnimations();
 
         if (bitmap != null) {
+            boolean isPortrait = bitmap.getHeight() > bitmap.getWidth();
+            incoming.setScaleType(isPortrait ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+            incoming.setBackgroundColor(isPortrait ? Color.parseColor("#1D1C1A") : Color.TRANSPARENT);
             incoming.setImageBitmap(bitmap);
-            incoming.setBackgroundColor(Color.TRANSPARENT);
         } else {
             incoming.setImageDrawable(null);
             incoming.setBackgroundColor(fallbackColor != 0 ? fallbackColor : Color.parseColor("#232220"));

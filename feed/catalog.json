@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 8,
-    "latestVersionName": "1.0.7",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.7.apk",
-    "sha256": "82d71e8564b5619d05fe571263344286da2b6e2fbab83e5c817bbe0b6554ec7d",
+    "latestVersionCode": 9,
+    "latestVersionName": "1.0.8",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.8.apk",
+    "sha256": "8ebad9b0b71291fc21f4020deb6e6b45db564718eb1a7d06f512fee218792e24",
     "forceUpdate": true,
-    "releaseNotes": "Cleaner weather/caption pills and stronger phone photo upload error handling."
+    "releaseNotes": "Half-RAM photo uploads, portrait photo framing, and auto-closing upload server."
   }
 }

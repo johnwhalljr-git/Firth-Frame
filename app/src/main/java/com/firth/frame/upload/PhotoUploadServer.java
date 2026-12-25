@@ -262,7 +262,7 @@ public final class PhotoUploadServer {
                 + "<script>"
                 + "async function load(){const r=await fetch('/list');const arr=await r.json();const g=document.getElementById('grid');g.innerHTML='';"
                 + "arr.forEach(n=>{const d=document.createElement('div');d.className='card';"
-                + "d.innerHTML=`<img src='/photo/${n}'><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
+                + "d.innerHTML=`<img src='/photo/${n}' loading='lazy'><button class='del' onclick=\"del('${n}')\">Remove</button>`;g.appendChild(d);});}"
                 + "async function del(n){await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
                 + "const st=document.getElementById('status');let ok=0;let fail=0;for(let i=0;i<files.length;i++){"

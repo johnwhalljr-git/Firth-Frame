@@ -29,6 +29,8 @@ public final class UploadActivity extends Activity {
 
     private LocalPhotoStore store;
     private PhotoUploadServer server;
+    private ImageView qrImage;
+    private TextView urlTv;
     private TextView countTv;
     private Button viewNowButton;
 
@@ -51,6 +53,7 @@ public final class UploadActivity extends Activity {
         qrBox.setPadding(dp(20), dp(20), dp(20), dp(20));
 
         ImageView qrImage = new ImageView(this);
+        this.qrImage = qrImage;
         qrBox.addView(qrImage, new LinearLayout.LayoutParams(dp(280), dp(280)));
         root.addView(qrBox);
 
@@ -81,6 +84,7 @@ public final class UploadActivity extends Activity {
         info.addView(steps, sLp);
 
         TextView urlTv = new TextView(this);
+        this.urlTv = urlTv;
         urlTv.setTextColor(getColor(R.color.text_secondary));
         urlTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         info.addView(urlTv);
@@ -133,8 +137,12 @@ public final class UploadActivity extends Activity {
 
         setContentView(root);
         doneBtn.requestFocus();
+    }
 
-        // Start local HTTP server and render QR code
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (server != null) return;
         String ip = PhotoUploadServer.getLocalIpv4Address();
         if (ip == null) {
             urlTv.setText("Connect this TV to Wi-Fi to upload photos.");
@@ -159,12 +167,12 @@ public final class UploadActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() {
+    protected void onStop() {
         if (server != null) {
             server.stop();
             server = null;
         }
-        super.onDestroy();
+        super.onStop();
     }
 
     private void updateCountText(int count) {

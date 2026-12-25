@@ -40,7 +40,7 @@ public final class LocalPhotoStore {
         }
     }
 
-    public File saveUploadedImage(InputStream in) throws Exception {
+    public synchronized File saveUploadedImage(InputStream in) throws Exception {
         File rawTmp = new File(photosDir, "upload_" + System.nanoTime() + ".tmp");
         try {
             try (FileOutputStream out = new FileOutputStream(rawTmp)) {
@@ -70,7 +70,7 @@ public final class LocalPhotoStore {
             }
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inSampleSize = sample;
-            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
             Bitmap decoded = BitmapFactory.decodeFile(rawTmp.getAbsolutePath(), opts);
             if (decoded == null) {
                 throw new IllegalArgumentException("Could not decode image.");
