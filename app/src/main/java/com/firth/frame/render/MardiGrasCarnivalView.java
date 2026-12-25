@@ -219,11 +219,6 @@ public final class MardiGrasCarnivalView extends View {
             canvas.restore();
         }
 
-        // Subtle French Quarter balcony silhouette & warm glowing gas streetlamps
-        drawGasLamp(canvas, w * 0.14f, h * 0.78f, minDim, t, 0f);
-        drawGasLamp(canvas, w * 0.86f, h * 0.78f, minDim, t, 1.9f);
-        drawIronBalconyHint(canvas, w, h);
-
         // 3D tumbling & rotating metallic foil confetti with specular light-catch sheen
         for (int i = 0; i < CONFETTI_COUNT; i++) {
             float fy = (py[i] + t * speed[i] * 20f) % 1.08f - 0.04f;
@@ -273,40 +268,6 @@ public final class MardiGrasCarnivalView extends View {
         // Draped carnival bead scallops with glossy highlights & gold fleur-de-lis medallions
         drawBeadScallop(canvas, 0f, 0f, w * 0.29f, h * 0.13f, t);
         drawBeadScallop(canvas, w, 0f, w * 0.71f, h * 0.13f, -t);
-    }
-
-    private void drawGasLamp(Canvas canvas, float x, float lampY, float minDim, float t, float phase) {
-        float flicker = 0.90f + 0.10f * (float) Math.sin(t * 6.5f + phase) * (float) Math.cos(t * 3.1f + phase);
-        float haloR = minDim * 0.14f * flicker;
-
-        // Warm gaslight halo
-        bokehGoldPaint.setAlpha((int) (140 * flicker));
-        canvas.save();
-        canvas.translate(x, lampY);
-        canvas.scale(haloR, haloR);
-        canvas.drawCircle(0f, 0f, 1f, bokehGoldPaint);
-        canvas.restore();
-
-        // Subtle dark cast-iron post & flame
-        paint.setColor(Color.argb(135, 12, 8, 18));
-        float postW = 3.5f * density;
-        canvas.drawRect(x - postW * 0.5f, lampY + 12f * density, x + postW * 0.5f, getHeight(), paint);
-
-        paint.setColor(Color.argb((int) (235 * flicker), 255, 241, 180));
-        canvas.drawCircle(x, lampY, 5.5f * density * flicker, paint);
-    }
-
-    private void drawIronBalconyHint(Canvas canvas, int w, int h) {
-        float railY = h * 0.92f;
-        paint.setColor(Color.argb(95, 8, 5, 14));
-        canvas.drawRect(0, railY, w, h, paint);
-        linePaint.setColor(Color.argb(115, 20, 12, 32));
-        linePaint.setStrokeWidth(2.2f * density);
-        canvas.drawLine(0, railY, w, railY, linePaint);
-        float spacing = 36f * density;
-        for (float rx = spacing * 0.5f; rx < w; rx += spacing) {
-            canvas.drawLine(rx, railY, rx, h, linePaint);
-        }
     }
 
     private void drawBeadScallop(Canvas canvas, float startX, float startY, float endX, float dropY, float t) {
