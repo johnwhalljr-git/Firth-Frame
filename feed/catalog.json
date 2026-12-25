@@ -388,11 +388,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 5,
-    "latestVersionName": "1.0.4",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.4.apk",
-    "sha256": "c3f60ad315df41d3e05b830fb72042ba23081b05616bbd6dcd00b4b6bc8f40fb",
+    "latestVersionCode": 6,
+    "latestVersionName": "1.0.5",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.0.5.apk",
+    "sha256": "f21be6088f42f40b7dc68f6b7bd07694983b532fd1091ad797e1eb6c6a028e5c",
     "forceUpdate": true,
-    "releaseNotes": "Rock-solid D-pad menu focus, spacious 4x2 options grid, and automatic Local Weather display."
+    "releaseNotes": "Clock, date & weather glass pill tucked inside mat + 3 built-in offline artworks."
   }
 }

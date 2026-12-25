@@ -35,6 +35,7 @@ public final class ImageCacheManager {
 
     private static volatile ImageCacheManager instance;
 
+    private final Context appContext;
     private final File cacheDir;
     private final LruCache<String, Bitmap> memoryCache;
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
@@ -52,7 +53,8 @@ public final class ImageCacheManager {
     }
 
     public ImageCacheManager(Context context) {
-        this.cacheDir = new File(context.getApplicationContext().getCacheDir(), "art_cache");
+        this.appContext = context.getApplicationContext();
+        this.cacheDir = new File(this.appContext.getCacheDir(), "art_cache");
         if (!cacheDir.exists()) {
             //noinspection ResultOfMethodCallIgnored
             cacheDir.mkdirs();
@@ -95,7 +97,7 @@ public final class ImageCacheManager {
     }
 
     public void prefetch(String imageUrl) {
-        if (imageUrl == null || imageUrl.isEmpty()) return;
+        if (imageUrl == null || imageUrl.isEmpty() || imageUrl.startsWith("asset://")) return;
         executor.execute(() -> {
             File target = cacheFileFor(imageUrl);
             if (!target.exists()) {
@@ -106,6 +108,9 @@ public final class ImageCacheManager {
     }
 
     private Bitmap fetchAndDecode(String imageUrl, int maxWidth, int maxHeight) {
+        if (imageUrl.startsWith("asset://")) {
+            return decodeAsset(imageUrl.substring("asset://".length()), maxWidth, maxHeight);
+        }
         File target = cacheFileFor(imageUrl);
         if (!target.exists() || target.length() == 0) {
             if (!downloadToFile(imageUrl, target)) {
@@ -117,6 +122,28 @@ public final class ImageCacheManager {
             target.setLastModified(System.currentTimeMillis());
         }
         return decodeSampled(target, maxWidth, maxHeight);
+    }
+
+    private Bitmap decodeAsset(String assetPath, int maxWidth, int maxHeight) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = appContext.getAssets().open(assetPath)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            int sample = 1;
+            while ((bounds.outWidth / sample) > maxWidth || (bounds.outHeight / sample) > maxHeight) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            try (InputStream in = appContext.getAssets().open(assetPath)) {
+                return BitmapFactory.decodeStream(in, null, opts);
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private boolean downloadToFile(String urlString, File target) {

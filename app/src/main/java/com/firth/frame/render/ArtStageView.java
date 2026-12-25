@@ -36,6 +36,11 @@ import java.util.List;
 public final class ArtStageView extends FrameLayout {
 
     private static final long FADE_DURATION_MS = 1200L;
+    private static final String[] OFFLINE_ASSETS = new String[]{
+            "asset://offline/southern_oaks.jpg",
+            "asset://offline/coastal_sun.jpg",
+            "asset://offline/classic_starry.jpg"
+    };
 
     private final FrameLayout frameContainer;
     private final FrameLayout matteBox;
@@ -46,6 +51,7 @@ public final class ArtStageView extends FrameLayout {
     private final TextView captionTitle;
     private final TextView captionSubtitle;
     private final TextClock clockView;
+    private final TextClock dateView;
     private final TextView weatherView;
     private final LinearLayout cornerInfoBox;
     private final ImageCacheManager imageCache;
@@ -123,15 +129,19 @@ public final class ArtStageView extends FrameLayout {
         capLp.setMargins(dp(40), 0, dp(40), dp(36));
         addView(captionBox, capLp);
 
-        // Optional clock & weather overlays
+        // Optional clock, short date & weather dark-glass pill
         cornerInfoBox = new LinearLayout(context);
         cornerInfoBox.setOrientation(LinearLayout.VERTICAL);
         cornerInfoBox.setGravity(Gravity.END);
+        cornerInfoBox.setPadding(dp(18), dp(10), dp(18), dp(10));
+        GradientDrawable infoBg = new GradientDrawable();
+        infoBg.setColor(Color.argb(145, 16, 16, 15));
+        infoBg.setCornerRadius(dp(12));
+        cornerInfoBox.setBackground(infoBg);
 
         weatherView = new TextView(context);
-        weatherView.setTextColor(Color.parseColor("#F5F2EB"));
-        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        weatherView.setShadowLayer(8f, 0f, 2f, Color.argb(190, 0, 0, 0));
+        weatherView.setTextColor(Color.parseColor("#E5C17B"));
+        weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         weatherView.setVisibility(View.GONE);
         cornerInfoBox.addView(weatherView);
 
@@ -139,12 +149,19 @@ public final class ArtStageView extends FrameLayout {
         clockView.setTextColor(Color.parseColor("#F5F2EB"));
         clockView.setFormat12Hour("h:mm");
         clockView.setFormat24Hour("HH:mm");
-        clockView.setShadowLayer(8f, 0f, 2f, Color.argb(180, 0, 0, 0));
+        clockView.setTypeface(Typeface.SERIF, Typeface.NORMAL);
         cornerInfoBox.addView(clockView);
+
+        dateView = new TextClock(context);
+        dateView.setTextColor(Color.parseColor("#C8C2B6"));
+        dateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        dateView.setFormat12Hour("EEE, MMM d");
+        dateView.setFormat24Hour("EEE, MMM d");
+        cornerInfoBox.addView(dateView);
 
         LayoutParams cornerLp = new LayoutParams(
                 LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        cornerLp.setMargins(0, 0, dp(48), dp(36));
+        cornerLp.setMargins(0, 0, dp(48), dp(44));
         addView(cornerInfoBox, cornerLp);
     }
 
@@ -253,7 +270,10 @@ public final class ArtStageView extends FrameLayout {
     }
 
     private void applyStyle() {
-        if (FramePrefs.STYLE_MATTE.equals(frameStyle)) {
+        boolean isMatte = FramePrefs.STYLE_MATTE.equals(frameStyle);
+        int inset = isMatte ? dp(46) : dp(32);
+
+        if (isMatte) {
             frameContainer.setBackgroundColor(Color.parseColor("#EFECE4"));
             frameContainer.setPadding(0, 0, 0, 0);
             matteBox.setBackgroundColor(Color.parseColor("#EFECE4"));
@@ -271,25 +291,37 @@ public final class ArtStageView extends FrameLayout {
             artBevelBox.setPadding(0, 0, 0, 0);
         }
 
+        // Tuck caption pill neatly inside the artwork area
+        LayoutParams capLp = new LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+        capLp.setMargins(inset, 0, inset, inset);
+        captionBox.setLayoutParams(capLp);
+
         if (FramePrefs.CLOCK_OFF.equals(clockMode)) {
             clockView.setVisibility(View.GONE);
+            dateView.setVisibility(View.GONE);
             cornerInfoBox.setGravity(Gravity.END);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-            lp.setMargins(0, 0, dp(48), dp(36));
+            lp.setMargins(0, 0, inset, inset);
             cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(showWeather ? View.VISIBLE : View.GONE);
         } else if (FramePrefs.CLOCK_CENTER.equals(clockMode)) {
             clockView.setVisibility(View.VISIBLE);
-            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72);
+            dateView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68);
             cornerInfoBox.setGravity(Gravity.CENTER_HORIZONTAL);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
             cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(View.VISIBLE);
         } else {
             clockView.setVisibility(View.VISIBLE);
-            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42);
+            dateView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
             cornerInfoBox.setGravity(Gravity.END);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-            lp.setMargins(0, 0, dp(48), dp(36));
+            lp.setMargins(0, 0, inset, inset);
             cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(View.VISIBLE);
         }
         if (!showWeather) {
             weatherView.setVisibility(View.GONE);
@@ -314,9 +346,22 @@ public final class ArtStageView extends FrameLayout {
                 ImageCacheManager.FULL_MAX_HEIGHT,
                 bitmap -> {
                     if (!running || currentIndex != expectedIndex) return;
-                    if (bitmap == null && items.size() > 1 && consecutiveLoadFailures < items.size()) {
-                        consecutiveLoadFailures++;
-                        handler.postDelayed(this::nextArtwork, 800L);
+                    if (bitmap == null) {
+                        if (items.size() > 1 && consecutiveLoadFailures < items.size()) {
+                            consecutiveLoadFailures++;
+                            handler.postDelayed(this::nextArtwork, 800L);
+                            return;
+                        }
+                        // All network images failed: show built-in offline gallery art
+                        String offlineUrl = OFFLINE_ASSETS[currentIndex % OFFLINE_ASSETS.length];
+                        imageCache.loadBitmap(
+                                offlineUrl,
+                                ImageCacheManager.FULL_MAX_WIDTH,
+                                ImageCacheManager.FULL_MAX_HEIGHT,
+                                fallbackBmp -> {
+                                    if (!running || currentIndex != expectedIndex) return;
+                                    crossfadeTo(fallbackBmp, item.fallbackColor);
+                                });
                         return;
                     }
                     consecutiveLoadFailures = 0;

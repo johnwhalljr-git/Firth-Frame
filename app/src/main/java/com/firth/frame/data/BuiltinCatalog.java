@@ -22,21 +22,21 @@ public final class BuiltinCatalog {
                         "starry_night",
                         "The Starry Night",
                         "Vincent van Gogh",
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+                        "asset://offline/classic_starry.jpg",
                         0xFF1F3247
                 ),
                 new ArtItem(
-                        "water_lilies",
-                        "Water Lilies",
-                        "Claude Monet",
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/1920px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg",
+                        "oak_alley_offline",
+                        "Oak Alley Plantation",
+                        "Vacherie, Louisiana",
+                        "asset://offline/southern_oaks.jpg",
                         0xFF2E473B
                 ),
                 new ArtItem(
-                        "great_wave",
-                        "The Great Wave off Kanagawa",
-                        "Katsushika Hokusai",
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/1920px-Tsunami_by_hokusai_19th_century.jpg",
+                        "coastal_offline",
+                        "The Herring Net",
+                        "Winslow Homer",
+                        "asset://offline/coastal_sun.jpg",
                         0xFF2B4154
                 )
         );
