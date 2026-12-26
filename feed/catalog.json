@@ -342,6 +342,12 @@
           "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_french_quarter_parade_2.jpg"
         },
         {
+          "id": "mg_fq_parade_3",
+          "title": "French Quarter Parade (Illustration III)",
+          "subtitle": "New Orleans Carnival",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_french_quarter_parade_3.jpg"
+        },
+        {
           "id": "mg_live_bourbon",
           "title": "Bourbon Night",
           "subtitle": "Live Animated Carnival",
