@@ -6,8 +6,10 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -542,9 +544,22 @@ public final class ArtStageView extends FrameLayout {
         cancelAnimations();
 
         if (bitmap != null) {
-            boolean isPortrait = bitmap.getHeight() > bitmap.getWidth();
-            incoming.setScaleType(isPortrait ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-            incoming.setBackgroundColor(isPortrait ? Color.parseColor("#1D1C1A") : Color.TRANSPARENT);
+            float aspect = bitmap.getHeight() > 0 ? (bitmap.getWidth() / (float) bitmap.getHeight()) : 1.77f;
+            boolean needsEchoBackdrop = aspect < 1.35f; // portrait or nearly-square photos
+            if (needsEchoBackdrop) {
+                incoming.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                Bitmap blurred = createBlurredEchoBackdrop(bitmap);
+                if (blurred != null) {
+                    BitmapDrawable bg = new BitmapDrawable(getResources(), blurred);
+                    bg.setGravity(Gravity.FILL);
+                    incoming.setBackground(bg);
+                } else {
+                    incoming.setBackgroundColor(Color.parseColor("#1D1C1A"));
+                }
+            } else {
+                incoming.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                incoming.setBackgroundColor(Color.TRANSPARENT);
+            }
             incoming.setImageBitmap(bitmap);
         } else {
             incoming.setImageDrawable(null);
@@ -563,6 +578,7 @@ public final class ArtStageView extends FrameLayout {
             public void onAnimationEnd(Animator animation) {
                 outgoing.setAlpha(0f);
                 outgoing.setImageDrawable(null);
+                outgoing.setBackground(null);
             }
         });
         activeFadeAnim.start();
@@ -599,6 +615,68 @@ public final class ArtStageView extends FrameLayout {
         handler.removeCallbacks(advanceRunnable);
         if (running && !paused && items.size() > 1 && intervalSec > 0) {
             handler.postDelayed(advanceRunnable, intervalSec * 1000L);
+        }
+    }
+
+    private static Bitmap createBlurredEchoBackdrop(Bitmap src) {
+        try {
+            final int bw = 64;
+            final int bh = 36;
+            Bitmap small = Bitmap.createScaledBitmap(src, bw, bh, true);
+            Bitmap out = small.copy(Bitmap.Config.ARGB_8888, true);
+            if (small != src) small.recycle();
+
+            int[] px = new int[bw * bh];
+            int[] tmp = new int[bw * bh];
+            out.getPixels(px, 0, bw, 0, 0, bw, bh);
+
+            // Fast 2-pass separable box blur (radius 3)
+            int r = 3;
+            for (int pass = 0; pass < 2; pass++) {
+                // Horizontal pass
+                for (int y = 0; y < bh; y++) {
+                    int row = y * bw;
+                    for (int x = 0; x < bw; x++) {
+                        int rr = 0, gg = 0, bb = 0, cnt = 0;
+                        for (int k = -r; k <= r; k++) {
+                            int nx = x + k;
+                            if (nx >= 0 && nx < bw) {
+                                int c = px[row + nx];
+                                rr += (c >> 16) & 0xFF;
+                                gg += (c >> 8) & 0xFF;
+                                bb += c & 0xFF;
+                                cnt++;
+                            }
+                        }
+                        tmp[row + x] = Color.rgb(rr / cnt, gg / cnt, bb / cnt);
+                    }
+                }
+                // Vertical pass
+                for (int x = 0; x < bw; x++) {
+                    for (int y = 0; y < bh; y++) {
+                        int rr = 0, gg = 0, bb = 0, cnt = 0;
+                        for (int k = -r; k <= r; k++) {
+                            int ny = y + k;
+                            if (ny >= 0 && ny < bh) {
+                                int c = tmp[ny * bw + x];
+                                rr += (c >> 16) & 0xFF;
+                                gg += (c >> 8) & 0xFF;
+                                bb += c & 0xFF;
+                                cnt++;
+                            }
+                        }
+                        px[y * bw + x] = Color.rgb(rr / cnt, gg / cnt, bb / cnt);
+                    }
+                }
+            }
+            out.setPixels(px, 0, bw, 0, 0, bw, bh);
+
+            // Gentle dark scrim so the sharp foreground portrait pops
+            Canvas c = new Canvas(out);
+            c.drawColor(Color.argb(95, 10, 10, 10));
+            return out;
+        } catch (Exception ignored) {
+            return null;
         }
     }
 

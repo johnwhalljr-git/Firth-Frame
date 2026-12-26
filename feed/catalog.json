@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 21,
-    "latestVersionName": "1.4.0",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.0.apk",
-    "sha256": "bf193efc70557cc1293e4ec861b1efe1f13896b4a738fbf4ff23109708daad5e",
+    "latestVersionCode": 22,
+    "latestVersionName": "1.4.1",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.1.apk",
+    "sha256": "64a1d5bc0903695f8f201dede06ac2542497143de64c8d96e26dfbd88a24416f",
     "forceUpdate": true,
-    "releaseNotes": "Easy album moves (Unassigned pill), 4-corner/center clock, 4 clock fonts, and weather icons!"
+    "releaseNotes": "Soft blurred echo backdrop behind vertical & square photos (no more dark bars!)."
   }
 }
