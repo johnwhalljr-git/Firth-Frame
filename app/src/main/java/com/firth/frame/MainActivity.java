@@ -548,9 +548,11 @@ public final class MainActivity extends Activity {
     private void handleAvailableUpdate(RemoteConfig.UpdateInfo info) {
         if (info == null) return;
         if (info.forceUpdate) {
+            stagedUpdateApk = null;
             showForceUpdateOverlay(true);
             forceUpdateStatus.setText("Downloading update v" + info.latestVersionName + "...");
             forceInstallButton.setEnabled(false);
+            forceInstallButton.setAlpha(0.55f);
             forceInstallButton.setText("Downloading...");
             updateManager.downloadUpdateAsync(info, new UpdateManager.DownloadCallback() {
                 @Override
@@ -558,9 +560,11 @@ public final class MainActivity extends Activity {
                     stagedUpdateApk = apkFile;
                     String notes = info.releaseNotes != null ? "\n\n" + info.releaseNotes : "";
                     forceUpdateStatus.setText("Firth Frame v" + info.latestVersionName + " is ready." + notes);
+                    forceInstallButton.setAlpha(1f);
                     forceInstallButton.setEnabled(true);
+                    forceInstallButton.setFocusable(true);
                     forceInstallButton.setText(R.string.install_update_now);
-                    forceInstallButton.post(() -> forceInstallButton.requestFocus());
+                    forceInstallButton.requestFocus();
                 }
 
                 @Override
@@ -604,7 +608,8 @@ public final class MainActivity extends Activity {
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.argb(235, 18, 18, 17));
         overlay.setClickable(true);
-        overlay.setFocusable(true);
+        overlay.setFocusable(false);
+        overlay.setFocusableInTouchMode(false);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -646,6 +651,23 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         overlay.addView(box, boxLp);
         return overlay;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (forceUpdateOverlay != null && forceUpdateOverlay.getVisibility() == View.VISIBLE) {
+            int code = event.getKeyCode();
+            if (code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                    || code == android.view.KeyEvent.KEYCODE_ENTER
+                    || code == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                        && stagedUpdateApk != null && stagedUpdateApk.exists()) {
+                    updateManager.launchInstaller(this, stagedUpdateApk);
+                }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     private void openArtDisplay(String collectionId) {
