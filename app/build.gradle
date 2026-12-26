@@ -14,8 +14,8 @@ android {
         applicationId 'com.firth.frame'
         minSdk 26
         targetSdk 34
-        versionCode 24
-        versionName '1.4.3'
+        versionCode 25
+        versionName '1.4.4'
 
         buildConfigField 'String', 'CATALOG_URL', "\"${catalogUrl}\""
         buildConfigField 'String', 'GITHUB_OWNER', "\"${githubOwner}\""

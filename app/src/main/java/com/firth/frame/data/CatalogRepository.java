@@ -56,7 +56,11 @@ public final class CatalogRepository {
             RemoteConfig result = null;
             boolean fromNetwork = false;
             try {
-                String json = fetchUrl(BuildConfig.CATALOG_URL);
+                // Cache-bust GitHub's 5-minute Fastly CDN cache on raw.githubusercontent.com
+                String freshUrl = BuildConfig.CATALOG_URL
+                        + (BuildConfig.CATALOG_URL.contains("?") ? "&" : "?")
+                        + "t=" + System.currentTimeMillis();
+                String json = fetchUrl(freshUrl);
                 RemoteConfig parsed = RemoteConfig.fromJson(json);
                 if (!parsed.collections.isEmpty()) {
                     prefs.setCachedCatalogJson(json);
