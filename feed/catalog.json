@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 22,
-    "latestVersionName": "1.4.1",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.1.apk",
-    "sha256": "64a1d5bc0903695f8f201dede06ac2542497143de64c8d96e26dfbd88a24416f",
+    "latestVersionCode": 23,
+    "latestVersionName": "1.4.2",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.2.apk",
+    "sha256": "825023f4f6d29727c55ff792f3be1289aeb5f2be1d63c195cac77894229e35f4",
     "forceUpdate": true,
-    "releaseNotes": "Soft blurred echo backdrop behind vertical & square photos (no more dark bars!)."
+    "releaseNotes": "Clean Up mode: multi-select and bulk delete family photos right from your phone!"
   }
 }

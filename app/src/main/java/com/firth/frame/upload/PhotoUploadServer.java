@@ -175,6 +175,23 @@ public final class PhotoUploadServer {
                     sendNoCacheResponse(out, "200 OK", "application/json",
                             ("{\"ok\":true,\"id\":\"" + id + "\"}").getBytes(StandardCharsets.UTF_8));
                 }
+            } else if ("POST".equals(method) && "/delete-batch".equals(path)) {
+                String body = readBodyString(rawIn, contentLength);
+                org.json.JSONArray arr = new JSONObject(body).optJSONArray("photos");
+                int deleted = 0;
+                if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) {
+                        String fn = arr.optString(i, "");
+                        File f = store.getPhotoFile(fn);
+                        if (f != null && imageCache != null) {
+                            imageCache.evictUrl("file://" + f.getAbsolutePath());
+                        }
+                        if (store.deletePhoto(fn)) deleted++;
+                    }
+                }
+                if (listener != null) listener.onPhotosChanged(store.count());
+                sendNoCacheResponse(out, "200 OK", "application/json",
+                        ("{\"ok\":true,\"deleted\":" + deleted + "}").getBytes(StandardCharsets.UTF_8));
             } else if ("POST".equals(method) && "/move".equals(path)) {
                 String body = readBodyString(rawIn, contentLength);
                 JSONObject j = new JSONObject(body);
@@ -363,7 +380,11 @@ public final class PhotoUploadServer {
                 + "#status{margin:12px 0 4px;font-size:14px;color:#7FB088;min-height:20px}"
                 + "#stats{color:#B8B2A6;font-size:13px;margin-bottom:10px}"
                 + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}"
-                + ".card{background:#22211F;border-radius:10px;overflow:hidden;padding-bottom:8px}"
+                + ".card{background:#22211F;border-radius:10px;overflow:hidden;padding-bottom:8px;border:2px solid transparent;position:relative}"
+                + ".card.sel{border-color:#E5C17B}"
+                + ".chk{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:12px;background:rgba(20,20,19,0.75);border:2px solid #F5F2EB;color:#141413;font-weight:700;font-size:14px;line-height:20px}"
+                + ".card.sel .chk{background:#E5C17B;border-color:#E5C17B}"
+                + ".danger{background:#B84A39;border-color:#B84A39;color:#F5F2EB;font-weight:700}"
                 + ".card img{width:100%;height:100px;object-fit:cover;display:block}"
                 + ".acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px 4px 0}"
                 + ".mini{background:none;border:1px solid #555;color:#F5F2EB;border-radius:12px;padding:4px 9px;font-size:12px}"
@@ -379,7 +400,7 @@ public final class PhotoUploadServer {
                 + "<div id='stats'></div>"
                 + "<div id='grid' class='grid'></div>"
                 + "<script>"
-                + "let allPhotos=[],albums=[],activeView='__all__',openPicker=null;"
+                + "let allPhotos=[],albums=[],activeView='__all__',openPicker=null,selectMode=false,selected=new Set();"
                 + "function getUnassigned(){const used=new Set();albums.forEach(a=>a.photos.forEach(p=>used.add(p)));return allPhotos.filter(p=>!used.has(p));}"
                 + "async function load(){"
                 + "const [sr,lr,ar]=await Promise.all([fetch('/stats'),fetch('/list'),fetch('/albums')]);"
@@ -396,15 +417,26 @@ public final class PhotoUploadServer {
                 + "const act=document.getElementById('albumActs');act.innerHTML='';"
                 + "const lbl=document.getElementById('uploadLabel');"
                 + "const cur=albums.find(a=>a.id===activeView);"
+                + "lbl.style.display=selectMode?'none':'inline-block';"
                 + "lbl.childNodes[0].textContent=cur?`Add Photos to ${cur.name}`:'Choose Photos';"
+                + "if(selectMode){"
+                + "const sa=document.createElement('button');sa.className='mini';sa.textContent='Select All';sa.onclick=selectAllVisible;act.appendChild(sa);"
+                + "const db=document.createElement('button');db.className='mini danger';db.textContent=`Delete Selected (${selected.size})`;db.disabled=!selected.size;db.onclick=deleteSelected;act.appendChild(db);"
+                + "const dn=document.createElement('button');dn.className='mini';dn.textContent='Done';dn.onclick=()=>{selectMode=false;selected.clear();renderPills();renderGrid();};act.appendChild(dn);"
+                + "}else{"
+                + "if(allPhotos.length){const cu=document.createElement('button');cu.className='mini';cu.textContent='Clean Up';cu.onclick=()=>{selectMode=true;openPicker=null;selected.clear();renderPills();renderGrid();};act.appendChild(cu);}"
                 + "if(cur){const rn=document.createElement('button');rn.className='mini';rn.textContent='Rename Album';rn.onclick=()=>renameAlbum(cur);act.appendChild(rn);"
-                + "const dl=document.createElement('button');dl.className='mini';dl.textContent='Delete Album';dl.onclick=()=>deleteAlbum(cur);act.appendChild(dl);}}"
+                + "const dl=document.createElement('button');dl.className='mini';dl.textContent='Delete Album';dl.onclick=()=>deleteAlbum(cur);act.appendChild(dl);}}}"
+                + "function currentList(){const cur=albums.find(a=>a.id===activeView);return cur?cur.photos:(activeView==='__unassigned__'?getUnassigned():allPhotos);}"
+                + "function selectAllVisible(){const list=currentList();if(selected.size===list.length){selected.clear();}else{list.forEach(n=>selected.add(n));}renderPills();renderGrid();}"
                 + "function renderGrid(){"
                 + "const g=document.getElementById('grid');g.innerHTML='';const t=Date.now();"
                 + "const cur=albums.find(a=>a.id===activeView);"
-                + "const list=cur?cur.photos:(activeView==='__unassigned__'?getUnassigned():allPhotos);"
+                + "const list=currentList();"
                 + "if(!list.length){g.innerHTML=`<p style='grid-column:1/-1'>${cur?'No photos in this album yet. Tap Add Photos above or move from Unassigned.':(activeView==='__unassigned__'?'Every photo is in an album!':'No photos uploaded yet.')}</p>`;return;}"
-                + "list.forEach(n=>{const d=document.createElement('div');d.className='card';"
+                + "list.forEach(n=>{const d=document.createElement('div');const isSel=selectMode&&selected.has(n);d.className='card'+(isSel?' sel':'');"
+                + "if(selectMode){d.onclick=()=>{if(selected.has(n))selected.delete(n);else selected.add(n);renderPills();renderGrid();};"
+                + "d.innerHTML=`<img src='/photo/${n}?t=${t}' loading='lazy'><div class='chk'>${isSel?'✓':''}</div>`;g.appendChild(d);return;}"
                 + "let h=`<img src='/photo/${n}?t=${t}' loading='lazy'><div class='acts'>`;"
                 + "h+=`<button class='mini' onclick=\"rot('${n}')\">Rotate</button>`;"
                 + "if(albums.length||cur){h+=`<button class='mini' onclick=\"openPicker=openPicker==='${n}'?null:'${n}';renderGrid();\">${cur?'Move':'Albums'}</button>`;}"
@@ -425,6 +457,11 @@ public final class PhotoUploadServer {
                 + "async function movePhoto(from,to,n){await fetch('/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from,to,photo:n})});openPicker=null;load();}"
                 + "async function toggleAlbum(aid,n,has){await fetch(`/albums/${aid}/photo/${n}`,{method:has?'DELETE':'POST'});load();}"
                 + "async function rot(n){await fetch('/rotate/'+n,{method:'POST'});load();}"
+                + "async function deleteSelected(){const list=[...selected];if(!list.length)return;"
+                + "if(!confirm(`Permanently delete ${list.length} selected photo${list.length===1?'':'s'} from the TV?`))return;"
+                + "const r=await fetch('/delete-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:list})});"
+                + "const j=await r.json();selected.clear();selectMode=false;"
+                + "document.getElementById('status').textContent=`Deleted ${j.deleted||list.length} photo(s).`;load();}"
                 + "async function del(n){if(!confirm('Delete this photo from the TV?'))return;await fetch('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
                 + "const cur=albums.find(a=>a.id===activeView);"
