@@ -319,10 +319,28 @@
     {
       "id": "mardi_gras",
       "title": "Mardi Gras",
-      "description": "Live animated Carnival scenes & New Orleans nights",
-      "coverUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg/1920px-Night_tour_of_the_French_Quarter%2C_New_Orleans%2C_2024-02-10_-_26.jpg",
+      "description": "Live animated Carnival scenes & New Orleans parades",
+      "coverUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_parade_night.jpg",
       "enabled": true,
       "items": [
+        {
+          "id": "mg_parade_night",
+          "title": "Carnival Night on Bourbon Street",
+          "subtitle": "Mardi Gras Parade",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_parade_night.jpg"
+        },
+        {
+          "id": "mg_fq_parade_1",
+          "title": "French Quarter Parade (Illustration I)",
+          "subtitle": "New Orleans Carnival",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_french_quarter_parade_1.jpg"
+        },
+        {
+          "id": "mg_fq_parade_2",
+          "title": "French Quarter Parade (Illustration II)",
+          "subtitle": "New Orleans Carnival",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_french_quarter_parade_2.jpg"
+        },
         {
           "id": "mg_live_bourbon",
           "title": "Bourbon Night",
