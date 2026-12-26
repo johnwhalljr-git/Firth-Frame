@@ -15,12 +15,22 @@ public final class FramePrefs {
     public static final String STYLE_FULL = "FULL";
 
     public static final String CLOCK_OFF = "OFF";
-    public static final String CLOCK_CORNER = "CORNER";
+    public static final String CLOCK_CORNER = "CORNER"; // legacy alias for BOTTOM_RIGHT
+    public static final String CLOCK_BOTTOM_RIGHT = "BOTTOM_RIGHT";
+    public static final String CLOCK_BOTTOM_LEFT = "BOTTOM_LEFT";
+    public static final String CLOCK_TOP_RIGHT = "TOP_RIGHT";
+    public static final String CLOCK_TOP_LEFT = "TOP_LEFT";
     public static final String CLOCK_CENTER = "CENTER";
+
+    public static final String FONT_SERIF = "SERIF";
+    public static final String FONT_SANS = "SANS";
+    public static final String FONT_CONDENSED = "CONDENSED";
+    public static final String FONT_MONO = "MONO";
 
     private static final String KEY_COLLECTION_ID = "selected_collection_id";
     private static final String KEY_FRAME_STYLE = "frame_style";
     private static final String KEY_CLOCK_MODE = "clock_mode";
+    private static final String KEY_CLOCK_FONT = "clock_font";
     private static final String KEY_INTERVAL_SEC = "interval_sec";
     private static final String KEY_MOTION_ENABLED = "motion_enabled";
     private static final String KEY_SHUFFLE_ENABLED = "shuffle_enabled";
@@ -58,7 +68,8 @@ public final class FramePrefs {
     }
 
     public String getClockMode() {
-        return prefs.getString(KEY_CLOCK_MODE, CLOCK_CORNER);
+        String raw = prefs.getString(KEY_CLOCK_MODE, CLOCK_BOTTOM_RIGHT);
+        return CLOCK_CORNER.equals(raw) ? CLOCK_BOTTOM_RIGHT : raw;
     }
 
     public void setClockMode(String mode) {
@@ -68,10 +79,28 @@ public final class FramePrefs {
     public String cycleClockMode() {
         String cur = getClockMode();
         String next;
-        if (CLOCK_OFF.equals(cur)) next = CLOCK_CORNER;
-        else if (CLOCK_CORNER.equals(cur)) next = CLOCK_CENTER;
-        else next = CLOCK_OFF;
+        if (CLOCK_BOTTOM_RIGHT.equals(cur)) next = CLOCK_BOTTOM_LEFT;
+        else if (CLOCK_BOTTOM_LEFT.equals(cur)) next = CLOCK_TOP_RIGHT;
+        else if (CLOCK_TOP_RIGHT.equals(cur)) next = CLOCK_TOP_LEFT;
+        else if (CLOCK_TOP_LEFT.equals(cur)) next = CLOCK_CENTER;
+        else if (CLOCK_CENTER.equals(cur)) next = CLOCK_OFF;
+        else next = CLOCK_BOTTOM_RIGHT;
         setClockMode(next);
+        return next;
+    }
+
+    public String getClockFont() {
+        return prefs.getString(KEY_CLOCK_FONT, FONT_SERIF);
+    }
+
+    public String cycleClockFont() {
+        String cur = getClockFont();
+        String next;
+        if (FONT_SERIF.equals(cur)) next = FONT_SANS;
+        else if (FONT_SANS.equals(cur)) next = FONT_CONDENSED;
+        else if (FONT_CONDENSED.equals(cur)) next = FONT_MONO;
+        else next = FONT_SERIF;
+        prefs.edit().putString(KEY_CLOCK_FONT, next).apply();
         return next;
     }
 

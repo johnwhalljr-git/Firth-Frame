@@ -24,11 +24,12 @@ import java.util.concurrent.Executors;
 public final class WeatherRepository {
 
     public interface Callback {
-        void onWeather(String formattedWeather);
+        void onWeather(String formattedWeather, int wmoCode);
     }
 
     private static final String PREFS_NAME = "firth_frame_weather";
     private static final String KEY_TEXT = "weather_text";
+    private static final String KEY_CODE = "weather_code";
     private static final String KEY_TS = "weather_ts";
     private static final long CACHE_TTL_MS = 30L * 60L * 1000L;
 
@@ -55,14 +56,15 @@ public final class WeatherRepository {
 
     public void getWeatherAsync(Callback callback) {
         String cached = prefs.getString(KEY_TEXT, null);
+        int cachedCode = prefs.getInt(KEY_CODE, 0);
         long age = System.currentTimeMillis() - prefs.getLong(KEY_TS, 0L);
         if (cached != null && age < CACHE_TTL_MS) {
-            mainHandler.post(() -> callback.onWeather(cached));
+            mainHandler.post(() -> callback.onWeather(cached, cachedCode));
             return;
         }
         if (cached != null) {
             // Show stale weather immediately while refreshing quietly
-            mainHandler.post(() -> callback.onWeather(cached));
+            mainHandler.post(() -> callback.onWeather(cached, cachedCode));
         }
         executor.execute(() -> {
             try {
@@ -89,10 +91,11 @@ public final class WeatherRepository {
 
                 prefs.edit()
                         .putString(KEY_TEXT, formatted)
+                        .putInt(KEY_CODE, code)
                         .putLong(KEY_TS, System.currentTimeMillis())
                         .apply();
 
-                mainHandler.post(() -> callback.onWeather(formatted));
+                mainHandler.post(() -> callback.onWeather(formatted, code));
             } catch (Exception ignored) {
                 // Keep quiet if offline
             }

@@ -559,11 +559,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 20,
-    "latestVersionName": "1.3.2",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.3.2.apk",
-    "sha256": "69e2643835faf48c452af4b37dbdff736addbb5361a9d2f8b247ee22e93d32ba",
+    "latestVersionCode": 21,
+    "latestVersionName": "1.4.0",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.0.apk",
+    "sha256": "bf193efc70557cc1293e4ec861b1efe1f13896b4a738fbf4ff23109708daad5e",
     "forceUpdate": true,
-    "releaseNotes": "New gallery-grade Firth Frame app icon & Google TV Home screen banner."
+    "releaseNotes": "Easy album moves (Unassigned pill), 4-corner/center clock, 4 clock fonts, and weather icons!"
   }
 }

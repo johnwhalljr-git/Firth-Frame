@@ -332,6 +332,24 @@ public final class LocalPhotoStore {
         return false;
     }
 
+    /**
+     * Moves a photo from one album (or unassigned) into another album (or unassigned if toAlbumId is empty).
+     */
+    public synchronized boolean movePhoto(String fromAlbumId, String toAlbumId, String filename) {
+        if (getPhotoFile(filename) == null) return false;
+        boolean changed = false;
+        if (fromAlbumId != null && !fromAlbumId.isEmpty() && isValidAlbumId(fromAlbumId)) {
+            changed = removePhotoFromAlbum(fromAlbumId, filename);
+        } else {
+            // Moving from All/Unassigned into a specific album leaves it in target
+            changed = true;
+        }
+        if (toAlbumId != null && !toAlbumId.isEmpty() && isValidAlbumId(toAlbumId)) {
+            return addPhotoToAlbumInternal(toAlbumId, filename);
+        }
+        return changed;
+    }
+
     private void removePhotoFromAllAlbums(String filename) {
         try {
             JSONArray albums = readAlbumsArray();

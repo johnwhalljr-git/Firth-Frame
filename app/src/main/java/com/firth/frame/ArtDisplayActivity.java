@@ -53,6 +53,7 @@ public final class ArtDisplayActivity extends Activity {
                 items,
                 prefs.getFrameStyle(),
                 prefs.getClockMode(),
+                prefs.getClockFont(),
                 prefs.getIntervalSec(),
                 prefs.isMotionEnabled(),
                 prefs.isShowCaptions(),

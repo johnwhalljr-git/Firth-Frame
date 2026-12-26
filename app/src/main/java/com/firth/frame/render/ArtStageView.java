@@ -57,6 +57,8 @@ public final class ArtStageView extends FrameLayout {
     private final TextView captionSubtitle;
     private final TextClock clockView;
     private final TextClock dateView;
+    private final LinearLayout weatherRow;
+    private final WeatherIconView weatherIconView;
     private final TextView weatherView;
     private final LinearLayout cornerInfoBox;
     private final ImageCacheManager imageCache;
@@ -67,7 +69,8 @@ public final class ArtStageView extends FrameLayout {
     private int currentIndex = 0;
     private boolean showingLayerA = true;
     private String frameStyle = FramePrefs.STYLE_MATTE;
-    private String clockMode = FramePrefs.CLOCK_CORNER;
+    private String clockMode = FramePrefs.CLOCK_BOTTOM_RIGHT;
+    private String clockFont = FramePrefs.FONT_SERIF;
     private int intervalSec = 60;
     private boolean motionEnabled = true;
     private boolean showCaptions = true;
@@ -170,11 +173,21 @@ public final class ArtStageView extends FrameLayout {
         infoBg.setCornerRadius(dp(12));
         cornerInfoBox.setBackground(infoBg);
 
+        weatherRow = new LinearLayout(context);
+        weatherRow.setOrientation(LinearLayout.HORIZONTAL);
+        weatherRow.setGravity(Gravity.CENTER_VERTICAL);
+        weatherRow.setVisibility(View.GONE);
+
+        weatherIconView = new WeatherIconView(context);
+        LinearLayout.LayoutParams wiLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        wiLp.setMarginEnd(dp(8));
+        weatherRow.addView(weatherIconView, wiLp);
+
         weatherView = new TextView(context);
         weatherView.setTextColor(Color.parseColor("#E5C17B"));
         weatherView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        weatherView.setVisibility(View.GONE);
-        cornerInfoBox.addView(weatherView);
+        weatherRow.addView(weatherView);
+        cornerInfoBox.addView(weatherRow);
 
         clockView = new TextClock(context);
         clockView.setTextColor(Color.parseColor("#F5F2EB"));
@@ -206,6 +219,7 @@ public final class ArtStageView extends FrameLayout {
             List<ArtItem> sourceItems,
             String frameStyle,
             String clockMode,
+            String clockFont,
             int intervalSec,
             boolean motionEnabled,
             boolean showCaptions,
@@ -219,7 +233,8 @@ public final class ArtStageView extends FrameLayout {
         }
         this.items = prepared;
         this.frameStyle = frameStyle != null ? frameStyle : FramePrefs.STYLE_MATTE;
-        this.clockMode = clockMode != null ? clockMode : FramePrefs.CLOCK_CORNER;
+        this.clockMode = normalizeClockMode(clockMode);
+        this.clockFont = clockFont != null ? clockFont : FramePrefs.FONT_SERIF;
         this.intervalSec = intervalSec;
         this.motionEnabled = motionEnabled;
         this.showCaptions = showCaptions;
@@ -233,13 +248,15 @@ public final class ArtStageView extends FrameLayout {
             List<ArtItem> candidateItems,
             String style,
             String clock,
+            String font,
             int interval,
             boolean motion,
             boolean captions,
             boolean shuffle,
             boolean weather) {
         if (!this.frameStyle.equals(style)
-                || !this.clockMode.equals(clock)
+                || !this.clockMode.equals(normalizeClockMode(clock))
+                || !this.clockFont.equals(font != null ? font : FramePrefs.FONT_SERIF)
                 || this.intervalSec != interval
                 || this.motionEnabled != motion
                 || this.showCaptions != captions
@@ -251,20 +268,35 @@ public final class ArtStageView extends FrameLayout {
         return this.items.size() == newSize;
     }
 
+    private static String normalizeClockMode(String mode) {
+        if (mode == null || FramePrefs.CLOCK_CORNER.equals(mode)) {
+            return FramePrefs.CLOCK_BOTTOM_RIGHT;
+        }
+        return mode;
+    }
+
+    private static Typeface resolveTypeface(String fontKey) {
+        if (FramePrefs.FONT_SANS.equals(fontKey)) return Typeface.SANS_SERIF;
+        if (FramePrefs.FONT_CONDENSED.equals(fontKey)) return Typeface.create("sans-serif-condensed", Typeface.NORMAL);
+        if (FramePrefs.FONT_MONO.equals(fontKey)) return Typeface.MONOSPACE;
+        return Typeface.SERIF;
+    }
+
     public void start() {
         running = true;
         showCurrentItem();
         scheduleNext();
         if (showWeather) {
-            weatherRepo.getWeatherAsync(text -> {
+            weatherRepo.getWeatherAsync((text, wmoCode) -> {
                 if (running && showWeather && text != null && !text.isEmpty()) {
+                    weatherIconView.setWmoCode(wmoCode);
                     weatherView.setText(text);
-                    weatherView.setVisibility(View.VISIBLE);
+                    weatherRow.setVisibility(View.VISIBLE);
                     cornerInfoBox.setVisibility(View.VISIBLE);
                 }
             });
         } else {
-            weatherView.setVisibility(View.GONE);
+            weatherRow.setVisibility(View.GONE);
         }
     }
 
@@ -352,9 +384,16 @@ public final class ArtStageView extends FrameLayout {
             artBevelBox.setPadding(0, 0, 0, 0);
         }
 
-        // Tuck caption pill neatly inside the artwork area
+        Typeface tf = resolveTypeface(clockFont);
+        clockView.setTypeface(tf, Typeface.NORMAL);
+        dateView.setTypeface(tf, Typeface.NORMAL);
+        weatherView.setTypeface(tf, Typeface.NORMAL);
+
+        // Tuck caption pill neatly inside artwork area, shifting right if clock is bottom-left
+        boolean clockIsBottomLeft = FramePrefs.CLOCK_BOTTOM_LEFT.equals(clockMode);
+        int capGravity = clockIsBottomLeft ? (Gravity.BOTTOM | Gravity.END) : (Gravity.BOTTOM | Gravity.START);
         LayoutParams capLp = new LayoutParams(
-                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, capGravity);
         capLp.setMargins(inset, 0, inset, inset);
         captionBox.setLayoutParams(capLp);
 
@@ -365,7 +404,6 @@ public final class ArtStageView extends FrameLayout {
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
             lp.setMargins(0, 0, inset, inset);
             cornerInfoBox.setLayoutParams(lp);
-            // Keep hidden until actual weather text arrives so we never render an empty pill
             boolean hasWeatherText = weatherView.getText() != null && weatherView.getText().length() > 0;
             cornerInfoBox.setVisibility(showWeather && hasWeatherText ? View.VISIBLE : View.GONE);
         } else if (FramePrefs.CLOCK_CENTER.equals(clockMode)) {
@@ -374,6 +412,33 @@ public final class ArtStageView extends FrameLayout {
             clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68);
             cornerInfoBox.setGravity(Gravity.CENTER_HORIZONTAL);
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+            cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(View.VISIBLE);
+        } else if (FramePrefs.CLOCK_TOP_LEFT.equals(clockMode)) {
+            clockView.setVisibility(View.VISIBLE);
+            dateView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
+            cornerInfoBox.setGravity(Gravity.START);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+            lp.setMargins(inset, inset, inset, 0);
+            cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(View.VISIBLE);
+        } else if (FramePrefs.CLOCK_TOP_RIGHT.equals(clockMode)) {
+            clockView.setVisibility(View.VISIBLE);
+            dateView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
+            cornerInfoBox.setGravity(Gravity.END);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            lp.setMargins(inset, inset, inset, 0);
+            cornerInfoBox.setLayoutParams(lp);
+            cornerInfoBox.setVisibility(View.VISIBLE);
+        } else if (FramePrefs.CLOCK_BOTTOM_LEFT.equals(clockMode)) {
+            clockView.setVisibility(View.VISIBLE);
+            dateView.setVisibility(View.VISIBLE);
+            clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
+            cornerInfoBox.setGravity(Gravity.START);
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            lp.setMargins(inset, 0, inset, inset);
             cornerInfoBox.setLayoutParams(lp);
             cornerInfoBox.setVisibility(View.VISIBLE);
         } else {
@@ -387,7 +452,7 @@ public final class ArtStageView extends FrameLayout {
             cornerInfoBox.setVisibility(View.VISIBLE);
         }
         if (!showWeather) {
-            weatherView.setVisibility(View.GONE);
+            weatherRow.setVisibility(View.GONE);
         }
     }
 

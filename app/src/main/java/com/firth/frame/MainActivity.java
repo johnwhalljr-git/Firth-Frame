@@ -58,6 +58,7 @@ public final class MainActivity extends Activity {
     // Live references to option value TextViews so clicks update IN PLACE without losing D-pad focus
     private TextView styleValueTv;
     private TextView clockValueTv;
+    private TextView fontValueTv;
     private TextView speedValueTv;
     private TextView motionValueTv;
     private TextView shuffleValueTv;
@@ -369,6 +370,7 @@ public final class MainActivity extends Activity {
         optionsContainer.removeAllViews();
         styleValueTv = null;
         clockValueTv = null;
+        fontValueTv = null;
         speedValueTv = null;
         motionValueTv = null;
         shuffleValueTv = null;
@@ -386,12 +388,19 @@ public final class MainActivity extends Activity {
             cards.add(h.card);
         }
         if (f.allowClockChoice) {
-            OptionCardHolder h = createOptionCard("Clock", formatClock(prefs.getClockMode()), v -> {
+            OptionCardHolder h = createOptionCard("Clock & Weather", formatClock(prefs.getClockMode()), v -> {
                 prefs.cycleClockMode();
                 refreshOptionValuesInPlace();
             });
             clockValueTv = h.valueTv;
             cards.add(h.card);
+
+            OptionCardHolder fh = createOptionCard("Clock Font", formatFont(prefs.getClockFont()), v -> {
+                prefs.cycleClockFont();
+                refreshOptionValuesInPlace();
+            });
+            fontValueTv = fh.valueTv;
+            cards.add(fh.card);
         }
         if (f.allowSpeedChoice) {
             OptionCardHolder h = createOptionCard("Change Photo", formatInterval(prefs.getIntervalSec()), v -> {
@@ -471,6 +480,7 @@ public final class MainActivity extends Activity {
     private void refreshOptionValuesInPlace() {
         if (styleValueTv != null) styleValueTv.setText(formatStyle(prefs.getFrameStyle()));
         if (clockValueTv != null) clockValueTv.setText(formatClock(prefs.getClockMode()));
+        if (fontValueTv != null) fontValueTv.setText(formatFont(prefs.getClockFont()));
         if (speedValueTv != null) speedValueTv.setText(formatInterval(prefs.getIntervalSec()));
         if (motionValueTv != null) motionValueTv.setText(prefs.isMotionEnabled() ? "On" : "Off");
         if (shuffleValueTv != null) shuffleValueTv.setText(prefs.isShuffleEnabled() ? "On" : "Off");
@@ -651,7 +661,17 @@ public final class MainActivity extends Activity {
     private static String formatClock(String mode) {
         if (FramePrefs.CLOCK_OFF.equals(mode)) return "Off";
         if (FramePrefs.CLOCK_CENTER.equals(mode)) return "Center";
-        return "Corner";
+        if (FramePrefs.CLOCK_TOP_LEFT.equals(mode)) return "Top Left";
+        if (FramePrefs.CLOCK_TOP_RIGHT.equals(mode)) return "Top Right";
+        if (FramePrefs.CLOCK_BOTTOM_LEFT.equals(mode)) return "Bottom Left";
+        return "Bottom Right";
+    }
+
+    private static String formatFont(String font) {
+        if (FramePrefs.FONT_SANS.equals(font)) return "Modern Sans";
+        if (FramePrefs.FONT_CONDENSED.equals(font)) return "Sleek Thin";
+        if (FramePrefs.FONT_MONO.equals(font)) return "Typewriter";
+        return "Classic Serif";
     }
 
     private static String formatInterval(int sec) {
