@@ -545,7 +545,7 @@ public final class ArtStageView extends FrameLayout {
 
         if (bitmap != null) {
             float aspect = bitmap.getHeight() > 0 ? (bitmap.getWidth() / (float) bitmap.getHeight()) : 1.77f;
-            boolean needsEchoBackdrop = aspect < 1.35f; // portrait or nearly-square photos
+            boolean needsEchoBackdrop = aspect < 1.0f; // vertical/portrait photos only
             if (needsEchoBackdrop) {
                 incoming.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 Bitmap blurred = createBlurredEchoBackdrop(bitmap);
