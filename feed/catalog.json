@@ -330,6 +330,18 @@
           "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_parade_night.jpg"
         },
         {
+          "id": "mg_peacock_float",
+          "title": "Peacock Float Beneath the Oaks",
+          "subtitle": "New Orleans Night Parade",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_peacock_float.jpg"
+        },
+        {
+          "id": "mg_pelican_float",
+          "title": "Golden Pelican & Flambeaux",
+          "subtitle": "New Orleans Night Parade",
+          "imageUrl": "https://raw.githubusercontent.com/johnwhalljr-git/Firth-Frame/main/feed/images/mardigras/mg_pelican_float.jpg"
+        },
+        {
           "id": "mg_fq_parade_1",
           "title": "French Quarter Parade (Illustration I)",
           "subtitle": "New Orleans Carnival",
