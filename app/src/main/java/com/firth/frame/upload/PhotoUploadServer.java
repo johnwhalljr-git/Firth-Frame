@@ -37,7 +37,9 @@ public final class PhotoUploadServer {
     private final LocalPhotoStore store;
     private final ImageCacheManager imageCache;
     private final Listener listener;
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final String sessionToken;
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final java.util.Set<Socket> activeSockets = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private ServerSocket serverSocket;
     private volatile boolean running;
     private int port;
@@ -46,13 +48,24 @@ public final class PhotoUploadServer {
         this.store = store;
         this.imageCache = imageCache;
         this.listener = listener;
+        byte[] rnd = new byte[12];
+        new java.security.SecureRandom().nextBytes(rnd);
+        StringBuilder sb = new StringBuilder(24);
+        for (byte b : rnd) sb.append(String.format(Locale.US, "%02x", b));
+        this.sessionToken = sb.toString();
+    }
+
+    public String getSessionToken() {
+        return sessionToken;
     }
 
     public int start() throws Exception {
+        String ip = getLocalIpv4Address();
+        InetAddress bindAddr = ip != null ? InetAddress.getByName(ip) : null;
         try {
-            serverSocket = new ServerSocket(8787);
+            serverSocket = bindAddr != null ? new ServerSocket(8787, 16, bindAddr) : new ServerSocket(8787);
         } catch (Exception e) {
-            serverSocket = new ServerSocket(0);
+            serverSocket = bindAddr != null ? new ServerSocket(0, 16, bindAddr) : new ServerSocket(0);
         }
         port = serverSocket.getLocalPort();
         running = true;
@@ -60,7 +73,14 @@ public final class PhotoUploadServer {
             while (running) {
                 try {
                     Socket client = serverSocket.accept();
-                    executor.execute(() -> handleClient(client));
+                    activeSockets.add(client);
+                    executor.execute(() -> {
+                        try {
+                            handleClient(client);
+                        } finally {
+                            activeSockets.remove(client);
+                        }
+                    });
                 } catch (Exception ignored) {
                     if (!running) break;
                 }
@@ -75,6 +95,14 @@ public final class PhotoUploadServer {
             try {
                 serverSocket.close();
             } catch (Exception ignored) {}
+        }
+        synchronized (activeSockets) {
+            for (Socket s : activeSockets) {
+                try {
+                    s.close();
+                } catch (Exception ignored) {}
+            }
+            activeSockets.clear();
         }
         executor.shutdownNow();
     }
@@ -117,17 +145,29 @@ public final class PhotoUploadServer {
             String query = qIdx >= 0 ? fullPath.substring(qIdx + 1) : "";
 
             int contentLength = 0;
+            String tokenHeader = null;
             String header;
             while ((header = readLine(rawIn)) != null && !header.isEmpty()) {
-                if (header.toLowerCase(Locale.US).startsWith("content-length:")) {
+                String lower = header.toLowerCase(Locale.US);
+                if (lower.startsWith("content-length:")) {
                     try {
                         contentLength = Integer.parseInt(header.substring(15).trim());
                     } catch (NumberFormatException ignored) {}
+                } else if (lower.startsWith("x-firth-token:")) {
+                    tokenHeader = header.substring(14).trim();
                 }
             }
 
+            boolean isMutating = "POST".equals(method) || "DELETE".equals(method);
+            if (isMutating && !sessionToken.equals(tokenHeader != null ? tokenHeader : queryParam(query, "token"))) {
+                sendNoCacheResponse(out, "403 Forbidden", "application/json",
+                        "{\"ok\":false,\"error\":\"Invalid upload session. Re-scan QR code.\"}".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
             if ("GET".equals(method) && "/".equals(path)) {
-                sendResponse(out, "200 OK", "text/html; charset=utf-8", buildUploadHtml().getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "200 OK", "text/html; charset=utf-8",
+                        buildUploadHtml(sessionToken).getBytes(StandardCharsets.UTF_8));
             } else if ("POST".equals(method) && "/upload".equals(path)) {
                 if (contentLength <= 0) {
                     sendResponse(out, "400 Bad Request", "application/json",
@@ -363,7 +403,7 @@ public final class PhotoUploadServer {
         }
     }
 
-    private static String buildUploadHtml() {
+    private static String buildUploadHtml(String token) {
         return "<!doctype html><html><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
                 + "<title>Firth Frame Upload</title>"
@@ -401,6 +441,8 @@ public final class PhotoUploadServer {
                 + "<div id='grid' class='grid'></div>"
                 + "<script>"
                 + "let allPhotos=[],albums=[],activeView='__all__',openPicker=null,selectMode=false,selected=new Set();"
+                + "const TOK='" + token + "';"
+                + "function api(url,opts){opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{'X-Firth-Token':TOK});return fetch(url,opts);}"
                 + "function getUnassigned(){const used=new Set();albums.forEach(a=>a.photos.forEach(p=>used.add(p)));return allPhotos.filter(p=>!used.has(p));}"
                 + "async function load(){"
                 + "const [sr,lr,ar]=await Promise.all([fetch('/stats'),fetch('/list'),fetch('/albums')]);"
@@ -441,33 +483,33 @@ public final class PhotoUploadServer {
                 + "h+=`<button class='mini' onclick=\"rot('${n}')\">Rotate</button>`;"
                 + "if(albums.length||cur){h+=`<button class='mini' onclick=\"openPicker=openPicker==='${n}'?null:'${n}';renderGrid();\">${cur?'Move':'Albums'}</button>`;}"
                 + "h+=`<button class='mini' onclick=\"del('${n}')\">Delete</button></div>`;"
-                + "if(openPicker==='${n}'){h+=`<div class='picker'>`;"
+                + "if(openPicker===n){h+=`<div class='picker'>`;"
                 + "if(cur){h+=`<button class='mini' onclick=\"movePhoto('${cur.id}','','${n}')\">Unassigned</button>`;"
                 + "albums.filter(a=>a.id!==cur.id).forEach(a=>{h+=`<button class='mini' onclick=\"movePhoto('${cur.id}','${a.id}','${n}')\">→ ${a.name}</button>`;});}"
                 + "else{albums.forEach(a=>{const has=a.photos.includes(n);h+=`<button class='mini${has?' on':''}' onclick=\"toggleAlbum('${a.id}','${n}',${has})\">${has?'✓ ':''}${a.name}</button>`;});}"
                 + "h+=`</div>`;}"
                 + "d.innerHTML=h;g.appendChild(d);});}"
                 + "async function createAlbum(){const name=prompt('New album name (e.g. Grandkids):');if(!name||!name.trim())return;"
-                + "const r=await fetch('/albums',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});"
+                + "const r=await api('/albums',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});"
                 + "const j=await r.json();if(j.ok){activeView=j.id;load();}}"
                 + "async function renameAlbum(a){const name=prompt('Rename album:',a.name);if(!name||!name.trim())return;"
-                + "await fetch('/albums/'+a.id+'/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});load();}"
+                + "await api('/albums/'+a.id+'/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim()})});load();}"
                 + "async function deleteAlbum(a){if(!confirm(`Delete album \"${a.name}\"? Your photos will stay safe in Unassigned.`))return;"
-                + "await fetch('/albums/'+a.id,{method:'DELETE'});activeView='__all__';load();}"
-                + "async function movePhoto(from,to,n){await fetch('/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from,to,photo:n})});openPicker=null;load();}"
-                + "async function toggleAlbum(aid,n,has){await fetch(`/albums/${aid}/photo/${n}`,{method:has?'DELETE':'POST'});load();}"
-                + "async function rot(n){await fetch('/rotate/'+n,{method:'POST'});load();}"
+                + "await api('/albums/'+a.id,{method:'DELETE'});activeView='__all__';load();}"
+                + "async function movePhoto(from,to,n){await api('/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from,to,photo:n})});openPicker=null;load();}"
+                + "async function toggleAlbum(aid,n,has){await api(`/albums/${aid}/photo/${n}`,{method:has?'DELETE':'POST'});load();}"
+                + "async function rot(n){await api('/rotate/'+n,{method:'POST'});load();}"
                 + "async function deleteSelected(){const list=[...selected];if(!list.length)return;"
                 + "if(!confirm(`Permanently delete ${list.length} selected photo${list.length===1?'':'s'} from the TV?`))return;"
-                + "const r=await fetch('/delete-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:list})});"
+                + "const r=await api('/delete-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({photos:list})});"
                 + "const j=await r.json();selected.clear();selectMode=false;"
                 + "document.getElementById('status').textContent=`Deleted ${j.deleted||list.length} photo(s).`;load();}"
-                + "async function del(n){if(!confirm('Delete this photo from the TV?'))return;await fetch('/photo/'+n,{method:'DELETE'});load();}"
+                + "async function del(n){if(!confirm('Delete this photo from the TV?'))return;await api('/photo/'+n,{method:'DELETE'});load();}"
                 + "document.getElementById('pick').addEventListener('change',async e=>{const files=[...e.target.files];"
                 + "const cur=albums.find(a=>a.id===activeView);"
                 + "const st=document.getElementById('status');let ok=0;let fail=0;let lastErr='';const q=cur?'?album='+cur.id:'';"
                 + "for(let i=0;i<files.length;i++){st.textContent=`Sending ${i+1} of ${files.length}...`;"
-                + "try{const res=await fetch('/upload'+q,{method:'POST',body:files[i]});if(res.ok)ok++;else{fail++;try{const j=await res.json();if(j.error)lastErr=j.error;}catch{}}}catch{fail++;lastErr='Connection dropped';}}"
+                + "try{const res=await api('/upload'+q,{method:'POST',body:files[i]});if(res.ok)ok++;else{fail++;try{const j=await res.json();if(j.error)lastErr=j.error;}catch{}}}catch{fail++;lastErr='Connection dropped';}}"
                 + "st.textContent=fail?`Added ${ok} photo(s). ${fail} failed${lastErr?' ('+lastErr+')':''}.`:`Done! Added ${ok} photo${ok===1?'':'s'} to the TV.`;e.target.value='';load();});"
                 + "load();</script></body></html>";
     }

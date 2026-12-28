@@ -52,7 +52,7 @@ public final class ImageCacheManager {
         return instance;
     }
 
-    public ImageCacheManager(Context context) {
+    private ImageCacheManager(Context context) {
         this.appContext = context.getApplicationContext();
         this.cacheDir = new File(this.appContext.getCacheDir(), "art_cache");
         if (!cacheDir.exists()) {

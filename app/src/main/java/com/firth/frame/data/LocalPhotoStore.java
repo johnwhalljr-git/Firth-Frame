@@ -39,6 +39,7 @@ public final class LocalPhotoStore {
     private static final int MAX_PHOTOS = 200;
     private static final int MAX_ALBUMS = 30;
     private static final int MAX_ALBUM_NAME_LEN = 32;
+    private static final Object IO_LOCK = new Object();
 
     private final File photosDir;
     private final File albumsFile;
@@ -56,11 +57,12 @@ public final class LocalPhotoStore {
         this.albumsFile = new File(photosDir, "albums.json");
     }
 
-    public synchronized File saveUploadedImage(InputStream in) throws Exception {
+    public File saveUploadedImage(InputStream in) throws Exception {
         return saveUploadedImage(in, null);
     }
 
-    public synchronized File saveUploadedImage(InputStream in, String albumId) throws Exception {
+    public File saveUploadedImage(InputStream in, String albumId) throws Exception {
+        synchronized (IO_LOCK) {
         File rawTmp = new File(photosDir, "upload_" + System.nanoTime() + ".tmp");
         try {
             try (FileOutputStream out = new FileOutputStream(rawTmp)) {
@@ -124,14 +126,17 @@ public final class LocalPhotoStore {
             //noinspection ResultOfMethodCallIgnored
             rawTmp.delete();
         }
+        }
     }
 
     public List<File> listPhotoFiles() {
-        File[] files = photosDir.listFiles((dir, name) ->
-                name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png"));
-        if (files == null || files.length == 0) return new ArrayList<>();
-        Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
-        return new ArrayList<>(Arrays.asList(files));
+        synchronized (IO_LOCK) {
+            File[] files = photosDir.listFiles((dir, name) ->
+                    name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png"));
+            if (files == null || files.length == 0) return new ArrayList<>();
+            Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
+            return new ArrayList<>(Arrays.asList(files));
+        }
     }
 
     public int count() {
@@ -139,11 +144,13 @@ public final class LocalPhotoStore {
     }
 
     public long getTotalStorageBytes() {
-        long total = 0;
-        for (File f : listPhotoFiles()) {
-            total += f.length();
+        synchronized (IO_LOCK) {
+            long total = 0;
+            for (File f : listPhotoFiles()) {
+                total += f.length();
+            }
+            return total;
         }
-        return total;
     }
 
     public File getPhotoFile(String name) {
@@ -154,14 +161,17 @@ public final class LocalPhotoStore {
         return f.exists() && f.isFile() ? f : null;
     }
 
-    public synchronized boolean deletePhoto(String name) {
-        File f = getPhotoFile(name);
-        if (f == null || !f.delete()) return false;
-        removePhotoFromAllAlbums(name);
-        return true;
+    public boolean deletePhoto(String name) {
+        synchronized (IO_LOCK) {
+            File f = getPhotoFile(name);
+            if (f == null || !f.delete()) return false;
+            removePhotoFromAllAlbums(name);
+            return true;
+        }
     }
 
-    public synchronized boolean rotatePhoto90(String name) {
+    public boolean rotatePhoto90(String name) {
+        synchronized (IO_LOCK) {
         File f = getPhotoFile(name);
         if (f == null) return false;
         try {
@@ -181,11 +191,13 @@ public final class LocalPhotoStore {
         } catch (Exception ignored) {
             return false;
         }
+        }
     }
 
     // --- Album Management (albums.json) ---
 
-    public synchronized String getAlbumsJson() {
+    public String getAlbumsJson() {
+        synchronized (IO_LOCK) {
         try {
             JSONArray albums = readAlbumsArray();
             // Filter out stale filenames that no longer exist on disk
@@ -213,9 +225,11 @@ public final class LocalPhotoStore {
         } catch (Exception e) {
             return "{\"albums\":[]}";
         }
+        }
     }
 
-    public synchronized String createAlbum(String rawName) {
+    public String createAlbum(String rawName) {
+        synchronized (IO_LOCK) {
         String name = sanitizeAlbumName(rawName);
         if (name.isEmpty()) return null;
         try {
@@ -232,9 +246,11 @@ public final class LocalPhotoStore {
         } catch (Exception ignored) {
             return null;
         }
+        }
     }
 
-    public synchronized boolean renameAlbum(String albumId, String rawName) {
+    public boolean renameAlbum(String albumId, String rawName) {
+        synchronized (IO_LOCK) {
         String name = sanitizeAlbumName(rawName);
         if (!isValidAlbumId(albumId) || name.isEmpty()) return false;
         try {
@@ -249,9 +265,11 @@ public final class LocalPhotoStore {
             }
         } catch (Exception ignored) {}
         return false;
+        }
     }
 
-    public synchronized boolean deleteAlbum(String albumId) {
+    public boolean deleteAlbum(String albumId) {
+        synchronized (IO_LOCK) {
         if (!isValidAlbumId(albumId)) return false;
         try {
             JSONArray albums = readAlbumsArray();
@@ -270,10 +288,13 @@ public final class LocalPhotoStore {
         } catch (Exception ignored) {
             return false;
         }
+        }
     }
 
-    public synchronized boolean addPhotoToAlbum(String albumId, String filename) {
-        return addPhotoToAlbumInternal(albumId, filename);
+    public boolean addPhotoToAlbum(String albumId, String filename) {
+        synchronized (IO_LOCK) {
+            return addPhotoToAlbumInternal(albumId, filename);
+        }
     }
 
     private boolean addPhotoToAlbumInternal(String albumId, String filename) {
@@ -302,7 +323,8 @@ public final class LocalPhotoStore {
         return false;
     }
 
-    public synchronized boolean removePhotoFromAlbum(String albumId, String filename) {
+    public boolean removePhotoFromAlbum(String albumId, String filename) {
+        synchronized (IO_LOCK) {
         if (!isValidAlbumId(albumId) || filename == null) return false;
         try {
             JSONArray albums = readAlbumsArray();
@@ -330,12 +352,14 @@ public final class LocalPhotoStore {
             }
         } catch (Exception ignored) {}
         return false;
+        }
     }
 
     /**
      * Moves a photo from one album (or unassigned) into another album (or unassigned if toAlbumId is empty).
      */
-    public synchronized boolean movePhoto(String fromAlbumId, String toAlbumId, String filename) {
+    public boolean movePhoto(String fromAlbumId, String toAlbumId, String filename) {
+        synchronized (IO_LOCK) {
         if (getPhotoFile(filename) == null) return false;
         boolean changed = false;
         if (fromAlbumId != null && !fromAlbumId.isEmpty() && isValidAlbumId(fromAlbumId)) {
@@ -348,6 +372,7 @@ public final class LocalPhotoStore {
             return addPhotoToAlbumInternal(toAlbumId, filename);
         }
         return changed;
+        }
     }
 
     private void removePhotoFromAllAlbums(String filename) {
@@ -374,7 +399,8 @@ public final class LocalPhotoStore {
         } catch (Exception ignored) {}
     }
 
-    public synchronized List<ArtCollection> buildCollections() {
+    public List<ArtCollection> buildCollections() {
+        synchronized (IO_LOCK) {
         List<ArtCollection> result = new ArrayList<>();
         ArtCollection all = buildCollection();
         if (all != null) {
@@ -416,9 +442,11 @@ public final class LocalPhotoStore {
             }
         } catch (Exception ignored) {}
         return result;
+        }
     }
 
-    public synchronized ArtCollection buildCollectionById(String collectionId) {
+    public ArtCollection buildCollectionById(String collectionId) {
+        synchronized (IO_LOCK) {
         if (COLLECTION_ID.equals(collectionId)) {
             return buildCollection();
         }
@@ -428,6 +456,7 @@ public final class LocalPhotoStore {
             }
         }
         return null;
+        }
     }
 
     public ArtCollection buildCollection() {
@@ -485,7 +514,7 @@ public final class LocalPhotoStore {
 
     private static String sanitizeAlbumName(String raw) {
         if (raw == null) return "";
-        String cleaned = raw.replaceAll("[\\r\\n\"<>]", "").trim();
+        String cleaned = raw.replaceAll("[\\r\\n\"<>`$]", "").trim();
         if (cleaned.length() > MAX_ALBUM_NAME_LEN) {
             cleaned = cleaned.substring(0, MAX_ALBUM_NAME_LEN).trim();
         }

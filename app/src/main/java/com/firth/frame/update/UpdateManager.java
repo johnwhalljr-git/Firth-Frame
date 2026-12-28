@@ -93,11 +93,13 @@ public final class UpdateManager {
                         out.write(buf, 0, len);
                     }
                 }
-                if (info.sha256 != null && !info.sha256.isEmpty()) {
+                if (info.sha256 != null && !info.sha256.trim().isEmpty()) {
                     String actual = computeSha256(tmp);
                     if (!actual.equalsIgnoreCase(info.sha256.trim())) {
                         throw new SecurityException("Update checksum mismatch.");
                     }
+                } else if (info.forceUpdate) {
+                    throw new SecurityException("Update missing required checksum.");
                 }
                 if (target.exists()) {
                     //noinspection ResultOfMethodCallIgnored

@@ -95,6 +95,14 @@ public final class ArtStageView extends FrameLayout {
         }
     };
 
+    private final Runnable retryRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            nextArtwork();
+        }
+    };
+
     public ArtStageView(Context context) {
         super(context);
         this.imageCache = ImageCacheManager.getInstance(context);
@@ -134,7 +142,8 @@ public final class ArtStageView extends FrameLayout {
             stopVideo();
             if (running && items.size() > 1 && consecutiveLoadFailures < items.size()) {
                 consecutiveLoadFailures++;
-                handler.postDelayed(this::nextArtwork, 800L);
+                handler.removeCallbacks(retryRunnable);
+                handler.postDelayed(retryRunnable, 800L);
             }
             return true;
         });
@@ -304,7 +313,7 @@ public final class ArtStageView extends FrameLayout {
 
     public void stop() {
         running = false;
-        handler.removeCallbacks(advanceRunnable);
+        handler.removeCallbacksAndMessages(null);
         cancelAnimations();
         carnivalView.stop();
         stopVideo();
@@ -328,16 +337,18 @@ public final class ArtStageView extends FrameLayout {
     }
 
     public void nextArtwork() {
-        if (items.size() <= 1) return;
+        if (!running || items.size() <= 1) return;
         handler.removeCallbacks(advanceRunnable);
+        handler.removeCallbacks(retryRunnable);
         currentIndex = (currentIndex + 1) % items.size();
         showCurrentItem();
         scheduleNext();
     }
 
     public void previousArtwork() {
-        if (items.size() <= 1) return;
+        if (!running || items.size() <= 1) return;
         handler.removeCallbacks(advanceRunnable);
+        handler.removeCallbacks(retryRunnable);
         currentIndex = (currentIndex - 1 + items.size()) % items.size();
         showCurrentItem();
         scheduleNext();
@@ -516,7 +527,8 @@ public final class ArtStageView extends FrameLayout {
                     if (bitmap == null) {
                         if (items.size() > 1 && consecutiveLoadFailures < items.size()) {
                             consecutiveLoadFailures++;
-                            handler.postDelayed(this::nextArtwork, 800L);
+                            handler.removeCallbacks(retryRunnable);
+                            handler.postDelayed(retryRunnable, 800L);
                             return;
                         }
                         // All network images failed: show built-in offline gallery art

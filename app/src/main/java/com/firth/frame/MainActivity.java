@@ -73,6 +73,8 @@ public final class MainActivity extends Activity {
     private File stagedUpdateApk;
     private boolean updateCheckInFlight = false;
     private long lastAutoCheckMs = 0L;
+    private final java.util.concurrent.ExecutorService ioExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,14 +94,36 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Refresh values and local Family Photos in place without stealing D-pad focus
         refreshOptionValuesInPlace();
-        refreshMemoryStatus();
-        if (currentConfig != null && galleryAdapter != null) {
-            galleryAdapter.setCollections(buildDisplayCollections(currentConfig), prefs.getSelectedCollectionId());
-        }
+        refreshLocalDataAsync();
         // SingleTask launches hit onResume() instead of onCreate() when reopening from Home
         checkForRemoteUpdate(false);
+    }
+
+    private void refreshLocalDataAsync() {
+        ioExecutor.execute(() -> {
+            LocalPhotoStore photoStore = new LocalPhotoStore(this);
+            List<ArtCollection> localCols = photoStore.buildCollections();
+            int count = photoStore.count();
+            double photosMb = photoStore.getTotalStorageBytes() / (1024.0 * 1024.0);
+            double cacheMb = imageCache != null ? imageCache.getDiskCacheBytes() / (1024.0 * 1024.0) : 0.0;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (currentConfig != null && galleryAdapter != null) {
+                    List<ArtCollection> merged = new ArrayList<>(localCols);
+                    if (currentConfig.collections != null) merged.addAll(currentConfig.collections);
+                    galleryAdapter.setCollections(merged, prefs.getSelectedCollectionId());
+                }
+                if (memoryStatusView != null) {
+                    Runtime rt = Runtime.getRuntime();
+                    long ramMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+                    memoryStatusView.setText(String.format(
+                            java.util.Locale.US,
+                            "App RAM: %d MB  •  Family Photos: %d / %d (%.1f MB)  •  Art Cache: %.1f / 100 MB",
+                            ramMb, count, LocalPhotoStore.getMaxPhotos(), photosMb, cacheMb));
+                }
+            });
+        });
     }
 
     private void checkForRemoteUpdate(boolean force) {
@@ -123,6 +147,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ioExecutor.shutdownNow();
         if (repository != null) repository.shutdown();
         if (updateManager != null) updateManager.shutdown();
         super.onDestroy();
@@ -551,9 +576,11 @@ public final class MainActivity extends Activity {
             stagedUpdateApk = null;
             showForceUpdateOverlay(true);
             forceUpdateStatus.setText("Downloading update v" + info.latestVersionName + "...");
-            forceInstallButton.setEnabled(false);
+            forceInstallButton.setClickable(false);
+            forceInstallButton.setFocusable(true);
             forceInstallButton.setAlpha(0.55f);
             forceInstallButton.setText("Downloading...");
+            forceInstallButton.requestFocus();
             updateManager.downloadUpdateAsync(info, new UpdateManager.DownloadCallback() {
                 @Override
                 public void onReady(File apkFile) {
@@ -561,7 +588,7 @@ public final class MainActivity extends Activity {
                     String notes = info.releaseNotes != null ? "\n\n" + info.releaseNotes : "";
                     forceUpdateStatus.setText("Firth Frame v" + info.latestVersionName + " is ready." + notes);
                     forceInstallButton.setAlpha(1f);
-                    forceInstallButton.setEnabled(true);
+                    forceInstallButton.setClickable(true);
                     forceInstallButton.setFocusable(true);
                     forceInstallButton.setText(R.string.install_update_now);
                     forceInstallButton.requestFocus();

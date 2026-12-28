@@ -595,11 +595,11 @@
     }
   ],
   "appUpdate": {
-    "latestVersionCode": 26,
-    "latestVersionName": "1.4.5",
-    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.5.apk",
-    "sha256": "9996fb363e615f056969680b4a233eefe68138a29d387d1e01e321a33ad82930",
+    "latestVersionCode": 27,
+    "latestVersionName": "1.4.6",
+    "apkUrl": "https://github.com/johnwhalljr-git/Firth-Frame/raw/main/releases/Firth-Frame-v1.4.6.apk",
+    "sha256": "dd52bded3d98b2999652976dc1e866816c511c0e2ae085f7a9be1a0e00686151",
     "forceUpdate": true,
-    "releaseNotes": "Full-screen for all landscape & square photos; blurred backdrop for vertical photos only."
+    "releaseNotes": "Fixed Move/Albums picker, retry timer leak, LAN upload token/security, background I/O & mandatory SHA-256."
   }
 }
